@@ -221,62 +221,74 @@ Runs unit tests validating ADF parsing, markdown conversion, YAML frontmatter ge
 
 ---
 
-## 🤖 Jira MCP Server (Cursor & Antigravity / AGY)
+## 🤖 Jira, Bitbucket & Snyk MCP Servers (Cursor & Antigravity / AGY)
 
-This repository exposes a **Model Context Protocol (MCP)** server for Jira Cloud so AI agents in **Cursor** and **Antigravity (AGY)** can read and execute Jira actions directly using your `.env` credentials.
+This repository exposes **Model Context Protocol (MCP)** servers for **Jira Cloud** (`tool-jira`), **Bitbucket Cloud** (`tool-bitbucket`), and **Snyk Cloud** (`tool-snyk`) so AI agents in **Cursor** and **Antigravity (AGY)** can read and execute actions directly using your `.env` credentials.
 
-### Available MCP Tools
+### Available Jira MCP Tools (`tool-jira`)
 - **Read / Discovery**: `jira_whoami`, `jira_get_issue`, `jira_search_issues`, `jira_list_projects`, `jira_get_project_issue_types`, `jira_search_users`, `jira_get_transitions`, `jira_get_comments`
 - **Write / Actions**: `jira_create_issue`, `jira_update_issue`, `jira_transition_issue`, `jira_add_comment`, `jira_assign_issue`, `jira_link_issues`, `jira_log_work`, `jira_export_issue_markdown`
+
+### Available Bitbucket MCP Tools (`tool-bitbucket`)
+- **Read / Discovery**: `bitbucket_config`, `bitbucket_list_repositories`, `bitbucket_list_pull_requests`, `bitbucket_get_pull_request`, `bitbucket_get_pr_diff`, `bitbucket_get_pr_comments`, `bitbucket_list_branches`, `bitbucket_list_commits`, `bitbucket_list_pipelines`, `bitbucket_get_pipeline_logs`, `bitbucket_get_releases`, `bitbucket_get_file`
+- **Write / Actions**: `bitbucket_create_pull_request`, `bitbucket_update_pull_request`, `bitbucket_add_pr_comment`, `bitbucket_review_pull_request`, `bitbucket_merge_pull_request`, `bitbucket_decline_pull_request`
+
+> Note: Read tools require `read:repository:bitbucket`, `read:pullrequest:bitbucket`, and `read:pipeline:bitbucket`. Write tools (creating/updating/commenting/reviewing/merging PRs) also require `write:pullrequest:bitbucket` on `BITBUCKET_API_TOKEN`.
+
+### Available Snyk Cloud MCP Tools (`tool-snyk`)
+- **Read / Discovery**: `snyk_config`, `snyk_whoami`, `snyk_list_orgs`, `snyk_list_targets`, `snyk_list_projects`, `snyk_get_project`, `snyk_list_issues`, `snyk_get_issue`, `snyk_get_project_aggregated_issues`, `snyk_get_project_ignores`, `snyk_get_project_summary`
+
+> Note: Requires `SNYK_TOKEN` (and optionally `SNYK_CFG_ORG` or `SNYK_ORG`) in `.env` or your environment. Complements Snyk's local CLI MCP by exposing Snyk Cloud organizations, targets, monitored projects, and issues (`https://app.snyk.io/org/<slug>/projects`).
 
 ### One-Command Installation (Recommended — Stdio)
 Install into both **Cursor** (`~/.cursor/mcp.json`) and **Antigravity / AGY** (`~/.gemini/config/mcp_config.json`), preserving any existing MCP servers:
 
 ```bash
 # Preview changes without writing files
-node scripts/install-mcp.js --all --dry-run
+node scripts/install-mcp.js --all --server all --dry-run
 
-# Install on both Cursor and AGY
+# Install Jira, Bitbucket, and Snyk MCP servers on Cursor and AGY
 npm run mcp:install
 
-# Or install individually
+# Install a single MCP server (on both Cursor and AGY)
+npm run mcp:install:jira
+npm run mcp:install:bitbucket
+npm run mcp:install:snyk
+
+# Or target a specific client
 npm run mcp:install:cursor
 npm run mcp:install:agy
 
-# Uninstall from both
+# Uninstall all
 npm run mcp:uninstall
 ```
 
-> By default, the installer registers a stdio server (`tool-jira`) pointing to this repo's `src/mcpServer.js`, which automatically loads `JIRA_BASE_URL`, `JIRA_EMAIL`, and `JIRA_API_TOKEN` from this repository's `.env` (keeping secrets out of global config files). Pass `--embed-env` if you want to embed the env vars directly into the MCP JSON file.
+> By default, the installer registers stdio servers (`tool-jira`, `tool-bitbucket`, and `tool-snyk`) pointing to `src/mcpServer.js`, `src/bitbucketMcpServer.js`, and `src/snykMcpServer.js`, which automatically load credentials from this repository's `.env` (keeping secrets out of global config files). Pass `--embed-env` to embed the env vars directly into the MCP JSON file.
 
 ### Manual Configuration
 
-#### Cursor (`~/.cursor/mcp.json` or `.cursor/mcp.json`)
+#### Cursor (`~/.cursor/mcp.json`) & Antigravity / AGY (`~/.gemini/config/mcp_config.json`)
 ```json
 {
   "mcpServers": {
     "tool-jira": {
       "command": "node",
       "args": ["/absolute/path/to/toolJira/src/mcpServer.js"]
-    }
-  }
-}
-```
-
-#### Antigravity / AGY (`~/.gemini/config/mcp_config.json`)
-```json
-{
-  "mcpServers": {
-    "tool-jira": {
+    },
+    "tool-bitbucket": {
       "command": "node",
-      "args": ["/absolute/path/to/toolJira/src/mcpServer.js"]
+      "args": ["/absolute/path/to/toolJira/src/bitbucketMcpServer.js"]
+    },
+    "tool-snyk": {
+      "command": "node",
+      "args": ["/absolute/path/to/toolJira/src/snykMcpServer.js"]
     }
   }
 }
 ```
 
 #### Optional: Streamable HTTP Transport
-When running `npm run server`, the server also exposes a stateless Streamable HTTP MCP endpoint at `http://localhost:3099/mcp`:
+When running `npm run server`, the server also exposes stateless Streamable HTTP MCP endpoints at `http://localhost:3099/mcp` (Jira), `http://localhost:3099/mcp/bitbucket` (Bitbucket), and `http://localhost:3099/mcp/snyk` (Snyk):
 ```bash
-node scripts/install-mcp.js --all --transport http
+node scripts/install-mcp.js --all --server all --transport http
 ```

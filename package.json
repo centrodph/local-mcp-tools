@@ -6,7 +6,9 @@
   "main": "src/index.js",
   "bin": {
     "jira-to-md": "./src/index.js",
-    "jira-mcp": "./src/mcpServer.js"
+    "jira-mcp": "./src/mcpServer.js",
+    "bitbucket-mcp": "./src/bitbucketMcpServer.js",
+    "snyk-mcp": "./src/snykMcpServer.js"
   },
   "scripts": {
     "start": "node src/index.js",
@@ -14,10 +16,15 @@
     "web": "node src/server.js",
     "fetch": "node src/index.js",
     "mcp": "node src/mcpServer.js",
-    "mcp:install": "node scripts/install-mcp.js --all",
-    "mcp:install:cursor": "node scripts/install-mcp.js --cursor",
-    "mcp:install:agy": "node scripts/install-mcp.js --agy",
-    "mcp:uninstall": "node scripts/install-mcp.js --all --uninstall",
+    "mcp:bitbucket": "node src/bitbucketMcpServer.js",
+    "mcp:snyk": "node src/snykMcpServer.js",
+    "mcp:install": "node scripts/install-mcp.js --all --server all",
+    "mcp:install:jira": "node scripts/install-mcp.js --all --server jira",
+    "mcp:install:bitbucket": "node scripts/install-mcp.js --all --server bitbucket",
+    "mcp:install:snyk": "node scripts/install-mcp.js --all --server snyk",
+    "mcp:install:cursor": "node scripts/install-mcp.js --cursor --server all",
+    "mcp:install:agy": "node scripts/install-mcp.js --agy --server all",
+    "mcp:uninstall": "node scripts/install-mcp.js --all --server all --uninstall",
     "test": "node --test"
   },
   "keywords": [

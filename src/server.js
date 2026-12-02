@@ -9,6 +9,8 @@ import { saveIssueToMarkdownFile } from './fileWriter.js';
 import { registerBitbucketRoutes } from './bitbucketRoutes.js';
 import { registerReportRoutes } from './reportRoutes.js';
 import { registerJiraMcpHttpRoute } from './mcp/jiraMcp.js';
+import { registerBitbucketMcpHttpRoute } from './mcp/bitbucketMcp.js';
+import { registerSnykMcpHttpRoute } from './mcp/snykMcp.js';
 
 const app = express();
 const config = getConfig();
@@ -21,6 +23,8 @@ app.use(express.urlencoded({ extended: true }));
 registerBitbucketRoutes(app);
 registerReportRoutes(app);
 registerJiraMcpHttpRoute(app, { jiraClient: client, config });
+registerBitbucketMcpHttpRoute(app);
+registerSnykMcpHttpRoute(app);
 
 // Serve static tickets folder (for attachments and direct access)
 app.use('/tickets', express.static(config.outputDir));
@@ -814,7 +818,8 @@ app.listen(PORT, () => {
   console.log(`👉 Open in your browser: http://localhost:${PORT}`);
   console.log(`👉 Repository status: http://localhost:${PORT}/repositories`);
   console.log(`👉 Release tracker: http://localhost:${PORT}/releases`);
-  console.log(`👉 Jira MCP (Streamable HTTP): http://localhost:${PORT}/mcp\n`);
+  console.log(`👉 Jira MCP (Streamable HTTP): http://localhost:${PORT}/mcp`);
+  console.log(`👉 Bitbucket MCP (Streamable HTTP): http://localhost:${PORT}/mcp/bitbucket\n`);
 }).on('error', (error) => {
   if (error.code === 'EADDRINUSE') {
     console.error(`Port ${PORT} is already in use. Stop the other process or choose a different PORT.`);

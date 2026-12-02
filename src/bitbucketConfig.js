@@ -1,3 +1,6 @@
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import {
   BITBUCKET_SETUP_INSTRUCTIONS,
   BITBUCKET_TOKEN_URL,
@@ -8,6 +11,13 @@ import {
   STATUS_CACHE_TTL_MS,
   STATUS_REFRESH_INTERVAL_MS,
 } from './bitbucketConstants.js';
+
+const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// Load .env from CWD first, then fallback to project root so stdio MCP servers
+// launched from arbitrary directories (Cursor / AGY) still find Bitbucket credentials.
+dotenv.config();
+dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
 
 /**
  * Reads Bitbucket settings from the environment.

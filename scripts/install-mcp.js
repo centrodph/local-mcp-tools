@@ -8,8 +8,34 @@ import dotenv from 'dotenv';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(SCRIPT_DIR, '..');
-const DEFAULT_SERVER_NAME = 'tool-jira';
-const DEFAULT_HTTP_URL = `http://localhost:${process.env.PORT || 3099}/mcp`;
+const PORT = process.env.PORT || 3099;
+
+export const MCP_SERVERS = Object.freeze({
+  jira: {
+    id: 'jira',
+    defaultName: 'tool-jira',
+    scriptRelativePath: path.join('src', 'mcpServer.js'),
+    httpPath: '/mcp',
+    envKeys: ['JIRA_BASE_URL', 'JIRA_EMAIL', 'JIRA_API_TOKEN', 'OUTPUT_PATH'],
+  },
+  bitbucket: {
+    id: 'bitbucket',
+    defaultName: 'tool-bitbucket',
+    scriptRelativePath: path.join('src', 'bitbucketMcpServer.js'),
+    httpPath: '/mcp/bitbucket',
+    envKeys: ['BITBUCKET_EMAIL', 'BITBUCKET_API_TOKEN', 'BITBUCKET_WORKSPACE', 'REPOSITORIES', 'BITBUCKET_USERS'],
+  },
+  snyk: {
+    id: 'snyk',
+    defaultName: 'tool-snyk',
+    scriptRelativePath: path.join('src', 'snykMcpServer.js'),
+    httpPath: '/mcp/snyk',
+    envKeys: ['SNYK_TOKEN', 'SNYK_CFG_ORG', 'SNYK_ORG', 'SNYK_API_BASE_URL', 'SNYK_API_VERSION'],
+  },
+});
+
+const DEFAULT_SERVER_NAME = MCP_SERVERS.jira.defaultName;
+const DEFAULT_HTTP_URL = `http://localhost:${PORT}/mcp`;
 
 /**
  * Builds the stdio MCP server config entry compatible with both Cursor (`mcp.json`)
@@ -17,13 +43,14 @@ const DEFAULT_HTTP_URL = `http://localhost:${process.env.PORT || 3099}/mcp`;
  * Uses the absolute Node binary path (`process.execPath`) so GUI apps (Cursor/AGY)
  * work reliably even when nvm/asdf is not loaded in their non-interactive PATH.
  *
- * @param {{ projectRoot?: string, nodePath?: string, env?: Record<string, string> }} [options]
+ * @param {{ projectRoot?: string, nodePath?: string, scriptRelativePath?: string, env?: Record<string, string> }} [options]
  * @returns {object}
  */
 export function buildStdioServerEntry(options = {}) {
   const root = options.projectRoot || PROJECT_ROOT;
   const nodePath = options.nodePath || process.execPath;
-  const serverScript = path.join(root, 'src', 'mcpServer.js');
+  const relScript = options.scriptRelativePath || MCP_SERVERS.jira.scriptRelativePath;
+  const serverScript = path.join(root, relScript);
   const entry = {
     command: nodePath,
     args: [serverScript],
@@ -120,6 +147,28 @@ export function resolveTargets(flags = {}) {
 }
 
 /**
+ * Resolves which MCP servers to install/uninstall based on `--server`.
+ * @param {string} serverFlag
+ * @returns {Array<typeof MCP_SERVERS.jira>}
+ */
+export function resolveServerDefinitions(serverFlag = 'all') {
+  const normalized = String(serverFlag || 'all').trim().toLowerCase();
+  if (normalized === 'all') {
+    return [MCP_SERVERS.jira, MCP_SERVERS.bitbucket, MCP_SERVERS.snyk];
+  }
+  if (normalized === 'jira') {
+    return [MCP_SERVERS.jira];
+  }
+  if (normalized === 'bitbucket') {
+    return [MCP_SERVERS.bitbucket];
+  }
+  if (normalized === 'snyk') {
+    return [MCP_SERVERS.snyk];
+  }
+  throw new Error(`Invalid --server "${serverFlag}". Use "jira", "bitbucket", "snyk", or "all".`);
+}
+
+/**
  * Parses CLI flags.
  * @param {string[]} argv
  */
@@ -133,8 +182,9 @@ export function parseArgs(argv) {
     dryRun: false,
     embedEnv: false,
     transport: 'stdio',
-    name: DEFAULT_SERVER_NAME,
-    url: DEFAULT_HTTP_URL,
+    server: 'all',
+    name: '',
+    url: '',
     help: false,
   };
 
@@ -150,6 +200,9 @@ export function parseArgs(argv) {
     else if (arg === '--help' || arg === '-h') flags.help = true;
     else if (arg === '--transport' && argv[i + 1]) {
       flags.transport = argv[i + 1];
+      i += 1;
+    } else if (arg === '--server' && argv[i + 1]) {
+      flags.server = argv[i + 1];
       i += 1;
     } else if (arg === '--name' && argv[i + 1]) {
       flags.name = argv[i + 1];
@@ -174,10 +227,9 @@ function readJsonFileOrEmpty(filePath) {
   return JSON.parse(raw);
 }
 
-function loadEmbeddedEnv() {
+function loadEmbeddedEnv(keys) {
   const envPath = path.join(PROJECT_ROOT, '.env');
   const parsed = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath, 'utf-8')) : {};
-  const keys = ['JIRA_BASE_URL', 'JIRA_EMAIL', 'JIRA_API_TOKEN', 'OUTPUT_PATH'];
   const env = {};
   for (const key of keys) {
     const val = (process.env[key] || parsed[key] || '').trim();
@@ -190,17 +242,18 @@ function printHelp() {
   console.log(`
 Usage: node scripts/install-mcp.js [options]
 
-Install or uninstall the tool-jira MCP server for Cursor and Antigravity (AGY).
+Install or uninstall the tool-jira, tool-bitbucket, and tool-snyk MCP servers for Cursor and Antigravity (AGY).
 
 Options:
+  --server <which>      Which MCP server(s): "all" (default), "jira", "bitbucket", or "snyk"
   --all                 Install/uninstall for both Cursor and AGY (default)
   --cursor              Target Cursor global config (~/.cursor/mcp.json)
   --cursor-project      Target Cursor project config (./.cursor/mcp.json)
   --agy                 Target Antigravity global config (~/.gemini/config/mcp_config.json)
   --transport <mode>    Transport mode: "stdio" (default) or "http"
-  --url <url>           HTTP MCP URL when --transport http (default: ${DEFAULT_HTTP_URL})
-  --name <name>         Server identifier in mcpServers (default: ${DEFAULT_SERVER_NAME})
-  --embed-env           Copy JIRA_* env vars from .env into the MCP JSON config
+  --url <url>           Custom HTTP MCP URL when installing a single server with --transport http
+  --name <name>         Custom server identifier when installing a single server (defaults: tool-jira, tool-bitbucket, tool-snyk)
+  --embed-env           Copy Jira/Bitbucket/Snyk env vars from .env into the MCP JSON config
   --dry-run             Preview changes without writing any files
   --uninstall           Remove the MCP server entry from the target config(s)
   -h, --help            Show this help message
@@ -219,45 +272,72 @@ function runCli() {
     process.exit(1);
   }
 
+  let serverDefs;
+  try {
+    serverDefs = resolveServerDefinitions(flags.server);
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
+
   const targets = resolveTargets(flags);
-  const env = flags.embedEnv ? loadEmbeddedEnv() : undefined;
-  const entry =
-    flags.transport === 'http'
-      ? buildHttpServerEntry({ url: flags.url })
-      : buildStdioServerEntry({ projectRoot: PROJECT_ROOT, env });
+
+  const serverItems = serverDefs.map((def) => {
+    const serverName = serverDefs.length === 1 && flags.name ? flags.name : def.defaultName;
+    const env = flags.embedEnv ? loadEmbeddedEnv(def.envKeys) : undefined;
+    const httpUrl = serverDefs.length === 1 && flags.url ? flags.url : `http://localhost:${PORT}${def.httpPath}`;
+    const entry =
+      flags.transport === 'http'
+        ? buildHttpServerEntry({ url: httpUrl })
+        : buildStdioServerEntry({
+          projectRoot: PROJECT_ROOT,
+          scriptRelativePath: def.scriptRelativePath,
+          env,
+        });
+    return { serverName, entry };
+  });
 
   for (const target of targets) {
-    const existing = readJsonFileOrEmpty(target.path);
+    let config = readJsonFileOrEmpty(target.path);
 
     if (flags.uninstall) {
-      const { config, removed } = removeMcpConfig(existing, flags.name);
-      if (!removed) {
-        console.log(`[skip] ${target.client}: "${flags.name}" not found in ${target.path}`);
+      const removedNames = [];
+      for (const { serverName } of serverItems) {
+        const res = removeMcpConfig(config, serverName);
+        config = res.config;
+        if (res.removed) removedNames.push(serverName);
+      }
+      if (removedNames.length === 0) {
+        console.log(`[skip] ${target.client}: none of (${serverItems.map((s) => s.serverName).join(', ')}) found in ${target.path}`);
         continue;
       }
       if (flags.dryRun) {
-        console.log(`[dry-run] Would remove "${flags.name}" from ${target.path}`);
+        console.log(`[dry-run] Would remove ${removedNames.join(', ')} from ${target.path}`);
         console.log(JSON.stringify(config, null, 2));
       } else {
         fs.writeFileSync(target.path, `${JSON.stringify(config, null, 2)}\n`, 'utf-8');
-        console.log(`[removed] ${target.client}: removed "${flags.name}" from ${target.path}`);
+        console.log(`[removed] ${target.client}: removed ${removedNames.join(', ')} from ${target.path}`);
       }
       continue;
     }
 
-    const updated = mergeMcpConfig(existing, flags.name, entry);
+    for (const { serverName, entry } of serverItems) {
+      config = mergeMcpConfig(config, serverName, entry);
+    }
+
+    const installedNames = serverItems.map((s) => s.serverName).join(', ');
     if (flags.dryRun) {
-      console.log(`[dry-run] Would write "${flags.name}" to ${target.path} (${target.client}):`);
-      console.log(JSON.stringify(updated, null, 2));
+      console.log(`[dry-run] Would write (${installedNames}) to ${target.path} (${target.client}):`);
+      console.log(JSON.stringify(config, null, 2));
     } else {
       fs.mkdirSync(path.dirname(target.path), { recursive: true });
-      fs.writeFileSync(target.path, `${JSON.stringify(updated, null, 2)}\n`, 'utf-8');
-      console.log(`[installed] ${target.client}: added "${flags.name}" to ${target.path}`);
+      fs.writeFileSync(target.path, `${JSON.stringify(config, null, 2)}\n`, 'utf-8');
+      console.log(`[installed] ${target.client}: added (${installedNames}) to ${target.path}`);
     }
   }
 
   if (!flags.dryRun && !flags.uninstall) {
-    console.log('\nRestart Cursor / Antigravity (or reload MCP servers) to activate the Jira tools.');
+    console.log('\nRestart Cursor / Antigravity (or reload MCP servers) to activate the MCP tools.');
   }
 }
 
