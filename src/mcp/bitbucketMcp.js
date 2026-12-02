@@ -79,7 +79,7 @@ export function createBitbucketMcpServer(dependencies = {}) {
     if (dependencies.bitbucketClient) {
       const cfg = dependencies.config || {
         configured: true,
-        workspace: 'gchtech',
+        workspace: 'my-workspace',
         repositories: [],
         users: [],
         refreshIntervalMs: 30000,
@@ -265,7 +265,7 @@ export function createBitbucketMcpServer(dependencies = {}) {
       title: 'Get Bitbucket Pull Request',
       description: 'Fetch full details of a pull request: description, branches, reviewers & approval status, merge conflicts, diffstat summary, and links.',
       inputSchema: {
-        repository: z.string().min(1).describe('Repository slug, e.g. ubid-backend'),
+        repository: z.string().min(1).describe('Repository slug, e.g. my-backend'),
         pullRequestId: z.number().int().positive().describe('Pull request numeric ID'),
         workspace: z.string().optional().describe('Bitbucket workspace slug (defaults to BITBUCKET_WORKSPACE)'),
       },

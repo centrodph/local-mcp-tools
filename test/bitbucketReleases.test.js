@@ -32,7 +32,7 @@ function httpResponse(status, body) {
   };
 }
 
-function branchFixture(name, date, hash = 'abcdef1234567890', author = 'Leonardo Alifraco', message = 'Release commit') {
+function branchFixture(name, date, hash = 'abcdef1234567890', author = 'Alice Smith', message = 'Release commit') {
   return {
     name,
     target: {
@@ -49,8 +49,8 @@ function branchFixture(name, date, hash = 'abcdef1234567890', author = 'Leonardo
 describe('parseReleaseBranch & groupBranchesByMinor', () => {
   test('parses release/vX.X.X branches and ignores non-conforming branch names', () => {
     const valid = parseReleaseBranch(
-      branchFixture('release/v1.12.3', '2026-11-18T20:00:00+00:00', '9876543210fedcba', 'Gerardo Perrucci'),
-      { workspace: 'gchtech', repositorySlug: 'gch-account-service' },
+      branchFixture('release/v1.12.3', '2026-11-18T20:00:00+00:00', '9876543210fedcba', 'Jane Doe'),
+      { workspace: 'acme', repositorySlug: 'account-service' },
     );
 
     assert.ok(valid);
@@ -61,8 +61,8 @@ describe('parseReleaseBranch & groupBranchesByMinor', () => {
     assert.equal(valid.minorKey, 'v1.12');
     assert.equal(valid.versionLabel, 'v1.12.3');
     assert.equal(valid.shortHash, '98765432');
-    assert.equal(valid.targetAuthor, 'Gerardo Perrucci');
-    assert.equal(valid.htmlUrl, 'https://bitbucket.org/gchtech/gch-account-service/branch/release/v1.12.3');
+    assert.equal(valid.targetAuthor, 'Jane Doe');
+    assert.equal(valid.htmlUrl, 'https://bitbucket.org/acme/account-service/branch/release/v1.12.3');
 
     assert.equal(parseReleaseBranch({ name: 'main' }), null);
     assert.equal(parseReleaseBranch({ name: 'feature/release/v1.0.0' }), null);
@@ -101,10 +101,10 @@ describe('BitbucketReleaseService', () => {
         return {
           truncated: false,
           values: [
-            branchFixture('release/v2.0.0', '2026-08-29T10:29:28+00:00', '11111111aaaa', 'Pablo Szyrko'),
-            branchFixture('release/v2.1.0', '2026-09-21T23:24:27+00:00', '22222222bbbb', 'Gustavo Rios'),
-            branchFixture('release/v2.2.0', '2026-11-10T10:04:11+00:00', '33333333cccc', 'Pablo Szyrko'),
-            branchFixture('release/v2.2.1', '2026-11-11T14:42:21+00:00', '44444444dddd', 'Pablo Szyrko', 'Hotfix prisma'),
+            branchFixture('release/v2.0.0', '2026-08-29T10:29:28+00:00', '11111111aaaa', 'Bob Jones'),
+            branchFixture('release/v2.1.0', '2026-09-21T23:24:27+00:00', '22222222bbbb', 'Carol White'),
+            branchFixture('release/v2.2.0', '2026-11-10T10:04:11+00:00', '33333333cccc', 'Bob Jones'),
+            branchFixture('release/v2.2.1', '2026-11-11T14:42:21+00:00', '44444444dddd', 'Bob Jones', 'Hotfix prisma'),
           ],
         };
       },
@@ -112,11 +112,11 @@ describe('BitbucketReleaseService', () => {
         if (include === 'release/v2.2.0') {
           return {
             values: [
-              { hash: '33333333cccc', date: '2026-11-10T10:04:11+00:00', author: { raw: 'Pablo Szyrko' } },
+              { hash: '33333333cccc', date: '2026-11-10T10:04:11+00:00', author: { raw: 'Bob Jones' } },
               {
                 hash: 'first220commit',
                 date: '2026-10-08T15:56:32+00:00',
-                author: { raw: 'Pablo Szyrko' },
+                author: { raw: 'Bob Jones' },
                 parents: [{ hash: 'cutpoint220hash' }],
               },
             ],
@@ -129,7 +129,7 @@ describe('BitbucketReleaseService', () => {
               {
                 hash: '44444444dddd',
                 date: '2026-11-11T14:42:21+00:00',
-                author: { raw: 'Pablo Szyrko' },
+                author: { raw: 'Bob Jones' },
                 parents: [{ hash: '33333333cccc' }],
               },
             ],
@@ -142,7 +142,7 @@ describe('BitbucketReleaseService', () => {
               {
                 hash: '22222222bbbb',
                 date: '2026-09-21T23:24:27+00:00',
-                author: { raw: 'Gustavo Rios' },
+                author: { raw: 'Carol White' },
                 parents: [{ hash: 'cutpoint210hash' }],
               },
             ],
@@ -169,8 +169,8 @@ describe('BitbucketReleaseService', () => {
       client: mockClient,
       logger: silentLogger,
       config: {
-        workspace: 'gchtech',
-        repositories: ['scr-backend'],
+        workspace: 'acme',
+        repositories: ['backend-api'],
         refreshIntervalMs: 30000,
         cacheTtlMs: 60000,
       },
@@ -180,7 +180,7 @@ describe('BitbucketReleaseService', () => {
     assert.equal(board.repositories.length, 1);
 
     const repo = board.repositories[0];
-    assert.equal(repo.slug, 'scr-backend');
+    assert.equal(repo.slug, 'backend-api');
     assert.equal(repo.totalReleaseBranches, 4);
     assert.equal(repo.totalMinors, 3);
     assert.equal(repo.minors.length, 2);
@@ -193,7 +193,7 @@ describe('BitbucketReleaseService', () => {
     assert.equal(latestMinor.patchCount, 2);
     assert.equal(latestMinor.createdAt, '2026-10-06T17:23:34+00:00');
     assert.equal(latestMinor.updatedAt, '2026-11-11T14:42:21+00:00');
-    assert.equal(latestMinor.updatedBy, 'Pablo Szyrko');
+    assert.equal(latestMinor.updatedBy, 'Bob Jones');
     assert.equal(latestMinor.branches.length, 2);
 
     // Minor 2 (Previous: v2.1 with release/v2.1.0)
@@ -203,15 +203,15 @@ describe('BitbucketReleaseService', () => {
     assert.equal(prevMinor.latestBranchName, 'release/v2.1.0');
     assert.equal(prevMinor.createdAt, '2026-08-31T21:27:31+00:00');
     assert.equal(prevMinor.updatedAt, '2026-09-21T23:24:27+00:00');
-    assert.equal(prevMinor.updatedBy, 'Gustavo Rios');
+    assert.equal(prevMinor.updatedBy, 'Carol White');
   });
 
   test('isolates per-repository 404 errors while propagating 401 credential errors', async () => {
     const service = new BitbucketReleaseService({
       logger: silentLogger,
       config: {
-        workspace: 'gchtech',
-        repositories: ['missing-repo', 'gch-auth0'],
+        workspace: 'acme',
+        repositories: ['missing-repo', 'auth-service'],
         refreshIntervalMs: 30000,
         cacheTtlMs: 60000,
       },
@@ -237,7 +237,7 @@ describe('BitbucketReleaseService', () => {
 });
 
 describe('parseReleaseQuery', () => {
-  const config = { repositories: ['ubid-backend', 'scr-backend'] };
+  const config = { repositories: ['core-api', 'backend-api'] };
 
   test('parses valid query parameters and defaults minors to 2', () => {
     assert.deepEqual(parseReleaseQuery({}, config), {
@@ -246,8 +246,8 @@ describe('parseReleaseQuery', () => {
       bypassCache: false,
     });
 
-    assert.deepEqual(parseReleaseQuery({ repository: 'scr-backend', minors: '3', refresh: 'true' }, config), {
-      repositorySlug: 'scr-backend',
+    assert.deepEqual(parseReleaseQuery({ repository: 'backend-api', minors: '3', refresh: 'true' }, config), {
+      repositorySlug: 'backend-api',
       minorLimit: 3,
       bypassCache: true,
     });
@@ -273,13 +273,13 @@ describe('BitbucketClient release methods', () => {
       },
     });
 
-    await client.listReleaseBranches({ workspace: 'gchtech', repositorySlug: 'gch-auth0' });
-    assert.match(requestedUrls[0], /\/repositories\/gchtech\/gch-auth0\/refs\/branches\?/);
+    await client.listReleaseBranches({ workspace: 'acme', repositorySlug: 'auth-service' });
+    assert.match(requestedUrls[0], /\/repositories\/acme\/auth-service\/refs\/branches\?/);
     assert.match(requestedUrls[0], /name\+%7E\+%22release%2F%22/);
 
     await client.listBranchCommits({
-      workspace: 'gchtech',
-      repositorySlug: 'gch-auth0',
+      workspace: 'acme',
+      repositorySlug: 'auth-service',
       include: 'release/v1.3.0',
       excludes: ['main', 'release/v1.2.0'],
     });
@@ -292,16 +292,16 @@ describe('BitbucketClient release methods', () => {
 describe('renderReleasesPage', () => {
   test('renders the Release Tracker page, Teams copy modal, and escapes unsafe config', () => {
     const html = renderReleasesPage({
-      workspace: 'gchtech',
-      repositories: ['gch-account-service', 'scr-backend'],
+      workspace: 'acme',
+      repositories: ['account-service', 'backend-api'],
       refreshIntervalMs: 30000,
       minorLimit: 2,
     });
 
     assert.match(html, /Release Tracker/);
     assert.match(html, /release\/vX\.X\.X/);
-    assert.match(html, /gch-account-service/);
-    assert.match(html, /scr-backend/);
+    assert.match(html, /account-service/);
+    assert.match(html, /backend-api/);
     assert.match(html, /teams-copy-button/);
     assert.match(html, /teams-modal/);
     assert.match(html, /repository-assets\/releases\.js/);

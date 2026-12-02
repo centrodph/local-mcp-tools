@@ -1,8 +1,8 @@
 /**
  * Matching rules for BITBUCKET_USERS.
  * Bitbucket pull requests usually omit the author email, so an email is also
- * compared to the display name and nickname (victor.diaz@intive.com matches
- * "Victor Diaz"), and to an Atlassian account id when Jira can resolve it.
+ * compared to the display name and nickname (jane.doe@example.com matches
+ * "Jane Doe"), and to an Atlassian account id when Jira can resolve it.
  */
 
 /**

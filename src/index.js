@@ -48,7 +48,7 @@ async function runInteractive(config, client) {
       name: 'mode',
       message: 'What would you like to export?',
       choices: [
-        { title: 'Ticket key(s) (e.g., RCS-575, RCS-274)', value: 'keys' },
+        { title: 'Ticket key(s) (e.g., PROJ-101, PROJ-102)', value: 'keys' },
         { title: 'Search using JQL query', value: 'jql' },
       ],
       initial: 0,

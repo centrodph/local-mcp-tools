@@ -7,21 +7,11 @@
 /** Bitbucket Cloud REST API origin. Pagination links must stay on this host. */
 export const BITBUCKET_API_ROOT = 'https://api.bitbucket.org/2.0';
 
-/** Workspace that owns the repositories watched by this project. */
-export const DEFAULT_BITBUCKET_WORKSPACE = 'gchtech';
+/** Default workspace when BITBUCKET_WORKSPACE is not set (empty to avoid hardcoding a private org). */
+export const DEFAULT_BITBUCKET_WORKSPACE = '';
 
-/**
- * Repositories shown when BITBUCKET_REPOSITORIES is not set.
- * ubid-backend is the pull-request list the board is modeled on.
- * The other slugs are the Bitbucket clones already present beside this app.
- */
-export const DEFAULT_BITBUCKET_REPOSITORIES = Object.freeze([
-  'ubid-backend',
-  'gch-account-service',
-  'gch-auth0',
-  'gch-brand-service',
-  'rcs-frontend',
-]);
+/** Default watched repositories when REPOSITORIES / BITBUCKET_REPOSITORIES is not set. */
+export const DEFAULT_BITBUCKET_REPOSITORIES = Object.freeze([]);
 
 /** Views the status page can request. Drafts are open pull requests with draft=true. */
 export const PULL_REQUEST_VIEWS = Object.freeze(['OPEN', 'DRAFT', 'MERGED', 'DECLINED']);
@@ -32,8 +22,8 @@ export const BITBUCKET_TOKEN_URL = 'https://id.atlassian.com/manage-profile/secu
 /** Shown when Bitbucket rejects the token or the process is not configured. */
 export const BITBUCKET_SETUP_INSTRUCTIONS = Object.freeze([
   'Create an Atlassian API token with the Bitbucket scopes read:repository:bitbucket, read:pullrequest:bitbucket, and read:pipeline:bitbucket.',
-  'Set BITBUCKET_EMAIL and BITBUCKET_API_TOKEN in the environment or in the .env file. BITBUCKET_EMAIL can fall back to ORCA_BITBUCKET_EMAIL or JIRA_EMAIL.',
-  'Set REPOSITORIES to a comma-separated list of repository slugs, and BITBUCKET_USERS to the emails or names whose open pull requests should be shown.',
+  'Set BITBUCKET_EMAIL, BITBUCKET_API_TOKEN, and BITBUCKET_WORKSPACE in the environment or in the .env file. BITBUCKET_EMAIL can fall back to JIRA_EMAIL.',
+  'Set REPOSITORIES to a comma-separated list of repository slugs, and optionally BITBUCKET_USERS to the emails or names whose pull requests should be shown.',
   'Restart the web server after changing the environment so the new token is loaded.',
 ]);
 

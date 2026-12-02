@@ -84,26 +84,26 @@ function pullRequestFixture(overrides = {}) {
     created_on: '2026-10-27T12:00:00.000Z',
     updated_on: '2026-10-27T15:00:00.000Z',
     author: {
-      display_name: 'Victor Diaz',
+      display_name: 'Jane Doe',
       links: { avatar: { href: 'https://example.test/author.png' } },
     },
-    source: { branch: { name: 'feature/CS-419' } },
+    source: { branch: { name: 'feature/PROJ-419' } },
     destination: { branch: { name: 'main' } },
     participants: [
       {
         role: 'PARTICIPANT',
         approved: false,
         state: null,
-        user: { display_name: 'Victor Diaz' },
+        user: { display_name: 'Jane Doe' },
       },
       {
         role: 'REVIEWER',
         approved: false,
         state: 'changes_requested',
-        user: { display_name: 'Oscar Toro', links: { avatar: { href: 'https://example.test/reviewer.png' } } },
+        user: { display_name: 'John Smith', links: { avatar: { href: 'https://example.test/reviewer.png' } } },
       },
     ],
-    links: { html: { href: 'https://bitbucket.org/gchtech/ubid-backend/pull-requests/12' } },
+    links: { html: { href: 'https://bitbucket.org/acme/core-api/pull-requests/12' } },
     ...overrides,
   };
 }
@@ -115,18 +115,19 @@ describe('getBitbucketConfig', () => {
       JIRA_API_TOKEN: 'jira-token',
       ORCA_BITBUCKET_EMAIL: 'dev@example.com',
       ORCA_BITBUCKET_API_TOKEN: 'bitbucket-token',
+      BITBUCKET_WORKSPACE: 'acme',
     }, () => {
       const config = getBitbucketConfig();
       assert.equal(config.configured, true);
       assert.equal(config.email, 'dev@example.com');
       assert.equal(config.apiToken, 'bitbucket-token');
-      assert.equal(config.workspace, 'gchtech');
+      assert.equal(config.workspace, 'acme');
       assert.deepEqual(config.repositories, [...DEFAULT_BITBUCKET_REPOSITORIES]);
       assert.deepEqual(config.users, []);
     });
   });
 
-  test('reports a missing Bitbucket token instead of borrowing the Jira token', () => {
+  test('reports a missing Bitbucket token and workspace instead of borrowing the Jira token', () => {
     withBitbucketEnv({
       JIRA_EMAIL: 'jira@example.com',
       JIRA_API_TOKEN: 'jira-token',
@@ -134,6 +135,7 @@ describe('getBitbucketConfig', () => {
       const config = getBitbucketConfig();
       assert.equal(config.configured, false);
       assert.match(config.configurationError, /BITBUCKET_API_TOKEN/);
+      assert.match(config.configurationError, /BITBUCKET_WORKSPACE/);
       assert.equal(config.apiToken, '');
     });
   });
@@ -142,14 +144,16 @@ describe('getBitbucketConfig', () => {
     withBitbucketEnv({
       BITBUCKET_EMAIL: 'dev@example.com',
       BITBUCKET_API_TOKEN: 'token',
-      BITBUCKET_REPOSITORIES: 'ubid-backend, ubid-backend, gch-auth0',
+      BITBUCKET_WORKSPACE: 'acme',
+      BITBUCKET_REPOSITORIES: 'core-api, core-api, auth-service',
     }, () => {
-      assert.deepEqual(getBitbucketConfig().repositories, ['ubid-backend', 'gch-auth0']);
+      assert.deepEqual(getBitbucketConfig().repositories, ['core-api', 'auth-service']);
     });
 
     withBitbucketEnv({
       BITBUCKET_EMAIL: 'dev@example.com',
       BITBUCKET_API_TOKEN: 'token',
+      BITBUCKET_WORKSPACE: 'acme',
       BITBUCKET_REPOSITORIES: '../etc/passwd',
     }, () => {
       const config = getBitbucketConfig();
@@ -162,13 +166,14 @@ describe('getBitbucketConfig', () => {
     withBitbucketEnv({
       BITBUCKET_EMAIL: 'dev@example.com',
       BITBUCKET_API_TOKEN: 'token',
-      REPOSITORIES: 'scr-backend, ubid-backend',
-      BITBUCKET_REPOSITORIES: 'gch-auth0',
-      BITBUCKET_USERS: 'victor.diaz@intive.com, Victor Diaz, victor.diaz@intive.com',
+      BITBUCKET_WORKSPACE: 'acme',
+      REPOSITORIES: 'backend-api, core-api',
+      BITBUCKET_REPOSITORIES: 'auth-service',
+      BITBUCKET_USERS: 'jane.doe@example.com, Jane Doe, jane.doe@example.com',
     }, () => {
       const config = getBitbucketConfig();
-      assert.deepEqual(config.repositories, ['scr-backend', 'ubid-backend']);
-      assert.deepEqual(config.users, ['victor.diaz@intive.com', 'Victor Diaz']);
+      assert.deepEqual(config.repositories, ['backend-api', 'core-api']);
+      assert.deepEqual(config.users, ['jane.doe@example.com', 'Jane Doe']);
     });
   });
 });
@@ -191,17 +196,17 @@ describe('pull request status mapping', () => {
     ]);
 
     const pullRequest = mapPullRequest(pullRequestFixture(), {
-      workspace: 'gchtech',
-      repositorySlug: 'ubid-backend',
+      workspace: 'acme',
+      repositorySlug: 'core-api',
       pipelineByPullRequestId,
     });
 
     assert.equal(pullRequest.build.overall, 'FAILED');
     assert.equal(pullRequest.build.name, 'Pipeline #11');
-    assert.equal(pullRequest.build.url, 'https://bitbucket.org/gchtech/ubid-backend/pipelines/results/11');
+    assert.equal(pullRequest.build.url, 'https://bitbucket.org/acme/core-api/pipelines/results/11');
     assert.equal(pullRequest.review.overall, 'changes_requested');
     assert.equal(pullRequest.review.reviewerCount, 1);
-    assert.equal(pullRequest.sourceBranch, 'feature/CS-419');
+    assert.equal(pullRequest.sourceBranch, 'feature/PROJ-419');
     assert.equal(pullRequest.destinationBranch, 'main');
   });
 
@@ -238,8 +243,8 @@ describe('pull request status mapping', () => {
     const unreviewedPR = pullRequestFixture({
       id: 201,
       comment_count: 0,
-      reviewers: [{ display_name: 'Oscar Toro' }],
-      participants: [{ role: 'REVIEWER', user: { display_name: 'Oscar Toro' }, state: null, approved: false }],
+      reviewers: [{ display_name: 'John Smith' }],
+      participants: [{ role: 'REVIEWER', user: { display_name: 'John Smith' }, state: null, approved: false }],
     });
     const reviewedWithComments = pullRequestFixture({
       id: 202,
@@ -254,9 +259,9 @@ describe('pull request status mapping', () => {
       participants: [{ role: 'REVIEWER', user: { display_name: 'Jane Doe' }, state: 'approved', approved: true }],
     });
 
-    const mappedUnreviewed = mapPullRequest(unreviewedPR, { workspace: 'gchtech', repositorySlug: 'ubid-backend' });
-    const mappedWithComments = mapPullRequest(reviewedWithComments, { workspace: 'gchtech', repositorySlug: 'ubid-backend' });
-    const mappedWithApproval = mapPullRequest(reviewedWithApproval, { workspace: 'gchtech', repositorySlug: 'ubid-backend' });
+    const mappedUnreviewed = mapPullRequest(unreviewedPR, { workspace: 'acme', repositorySlug: 'core-api' });
+    const mappedWithComments = mapPullRequest(reviewedWithComments, { workspace: 'acme', repositorySlug: 'core-api' });
+    const mappedWithApproval = mapPullRequest(reviewedWithApproval, { workspace: 'acme', repositorySlug: 'core-api' });
 
     assert.equal(mappedUnreviewed.hasBeenReviewed, false);
     assert.equal(mappedUnreviewed.reviewState, 'unreviewed');
@@ -274,7 +279,7 @@ describe('pull request status mapping', () => {
   test('combines declared reviewers with participants and tracks approval state', () => {
     const rawPR = pullRequestFixture({
       reviewers: [
-        { display_name: 'Oscar Toro', account_id: 'oscar-1' },
+        { display_name: 'John Smith', account_id: 'john-1' },
         { display_name: 'Jane Doe', account_id: 'jane-2' },
       ],
       participants: [
@@ -286,20 +291,20 @@ describe('pull request status mapping', () => {
           role: 'REVIEWER',
           approved: true,
           state: 'approved',
-          user: { display_name: 'Oscar Toro', account_id: 'oscar-1' },
+          user: { display_name: 'John Smith', account_id: 'john-1' },
         },
       ],
     });
 
-    const mapped = mapPullRequest(rawPR, { workspace: 'gchtech', repositorySlug: 'ubid-backend' });
+    const mapped = mapPullRequest(rawPR, { workspace: 'acme', repositorySlug: 'core-api' });
     assert.equal(mapped.review.reviewerCount, 2);
     assert.equal(mapped.review.hasApproval, true);
     assert.equal(mapped.review.isFullyApproved, false);
     assert.equal(mapped.review.overall, 'partially_approved');
 
-    const oscar = mapped.review.reviewers.find((r) => r.displayName === 'Oscar Toro');
+    const john = mapped.review.reviewers.find((r) => r.displayName === 'John Smith');
     const jane = mapped.review.reviewers.find((r) => r.displayName === 'Jane Doe');
-    assert.equal(oscar?.state, 'approved');
+    assert.equal(john?.state, 'approved');
     assert.equal(jane?.state, 'pending');
   });
 
@@ -316,12 +321,12 @@ describe('pull request status mapping', () => {
     });
 
     const mappedConflicted = mapPullRequest(conflictedPR, {
-      workspace: 'gchtech',
-      repositorySlug: 'ubid-backend',
+      workspace: 'acme',
+      repositorySlug: 'core-api',
     });
     const mappedClean = mapPullRequest(cleanPR, {
-      workspace: 'gchtech',
-      repositorySlug: 'ubid-backend',
+      workspace: 'acme',
+      repositorySlug: 'core-api',
     });
 
     assert.equal(mappedConflicted.hasConflict, true);
@@ -335,12 +340,12 @@ describe('pull request status mapping', () => {
 });
 
 describe('BitbucketStatusService', () => {
-  function createService(client, repositories = ['ubid-backend']) {
+  function createService(client, repositories = ['core-api']) {
     return new BitbucketStatusService({
       client,
       logger: silentLogger,
       config: {
-        workspace: 'gchtech',
+        workspace: 'acme',
         repositories,
         refreshIntervalMs: 15000,
         cacheTtlMs: 60000,
@@ -385,7 +390,7 @@ describe('BitbucketStatusService', () => {
     assert.equal(openBoard.summaries[0].openCount, 1);
     assert.equal(openBoard.summaries[0].draftCount, 1);
     assert.equal(openBoard.summaries[0].buildFailedCount, 1);
-    assert.equal(openBoard.repositories[0].htmlUrl, 'https://bitbucket.org/gchtech/ubid-backend/pull-requests/');
+    assert.equal(openBoard.repositories[0].htmlUrl, 'https://bitbucket.org/acme/core-api/pull-requests/');
 
     const draftBoard = await service.getBoard({ state: 'DRAFT' });
     assert.equal(draftBoard.repositories[0].pullRequests.length, 1);
@@ -404,7 +409,7 @@ describe('BitbucketStatusService', () => {
       async listPipelines() {
         return { values: [], truncated: false };
       },
-    }, ['missing-repo', 'ubid-backend']);
+    }, ['missing-repo', 'core-api']);
 
     const board = await missingService.getBoard({ state: 'OPEN' });
     assert.equal(board.repositories[0].error, 'missing');
@@ -452,15 +457,15 @@ describe('BitbucketStatusService', () => {
         async lookup() {
           return {
             accountId: 'account-123',
-            displayName: 'Victor Diaz',
-            emailAddress: 'victor.diaz@intive.com',
+            displayName: 'Jane Doe',
+            emailAddress: 'jane.doe@example.com',
           };
         },
       },
       config: {
-        workspace: 'gchtech',
-        repositories: ['ubid-backend'],
-        users: ['victor.diaz@intive.com'],
+        workspace: 'acme',
+        repositories: ['core-api'],
+        users: ['jane.doe@example.com'],
         refreshIntervalMs: 15000,
         cacheTtlMs: 60000,
       },
@@ -470,7 +475,7 @@ describe('BitbucketStatusService', () => {
             truncated: false,
             values: [
               pullRequestFixture({
-                author: { display_name: 'Victor Diaz', account_id: 'account-123' },
+                author: { display_name: 'Jane Doe', account_id: 'account-123' },
               }),
               pullRequestFixture({
                 id: 50,
@@ -488,11 +493,11 @@ describe('BitbucketStatusService', () => {
     });
 
     const board = await service.getBoard({ state: 'OPEN' });
-    assert.deepEqual(board.users, [{ id: 'victor.diaz@intive.com', label: 'Victor Diaz' }]);
+    assert.deepEqual(board.users, [{ id: 'jane.doe@example.com', label: 'Jane Doe' }]);
     assert.equal(board.summaries[0].openCount, 1);
-    assert.equal(board.summaries[0].countsByUser['victor.diaz@intive.com'].openCount, 1);
+    assert.equal(board.summaries[0].countsByUser['jane.doe@example.com'].openCount, 1);
     assert.equal(board.repositories[0].pullRequests.length, 1);
-    assert.deepEqual(board.repositories[0].pullRequests[0].matchedUsers, ['victor.diaz@intive.com']);
+    assert.deepEqual(board.repositories[0].pullRequests[0].matchedUsers, ['jane.doe@example.com']);
     assert.equal(board.repositories[0].pullRequests[0].title, 'Add vetting status <script>');
   });
 
@@ -533,12 +538,12 @@ describe('BitbucketStatusService', () => {
 });
 
 describe('parseStatusQuery', () => {
-  const config = { repositories: ['ubid-backend'] };
+  const config = { repositories: ['core-api'] };
 
   test('accepts a watched repository and a manual refresh', () => {
-    assert.deepEqual(parseStatusQuery({ state: 'merged', repository: 'ubid-backend', refresh: '1' }, config), {
+    assert.deepEqual(parseStatusQuery({ state: 'merged', repository: 'core-api', refresh: '1' }, config), {
       state: 'MERGED',
-      repositorySlug: 'ubid-backend',
+      repositorySlug: 'core-api',
       bypassCache: true,
     });
   });
@@ -560,7 +565,7 @@ describe('BitbucketClient', () => {
     });
 
     await assert.rejects(
-      () => client.listPullRequests({ workspace: 'gchtech', repositorySlug: 'ubid-backend', state: 'OPEN' }),
+      () => client.listPullRequests({ workspace: 'acme', repositorySlug: 'core-api', state: 'OPEN' }),
       (error) => {
         assert.equal(error.statusCode, 401);
         assert.match(error.message, /does not include Bitbucket scopes/);
@@ -586,8 +591,8 @@ describe('BitbucketClient', () => {
     });
 
     const page = await client.listPullRequests({
-      workspace: 'gchtech',
-      repositorySlug: 'ubid-backend',
+      workspace: 'acme',
+      repositorySlug: 'core-api',
       state: 'OPEN',
     });
 
@@ -614,7 +619,7 @@ describe('BitbucketClient', () => {
       },
     });
 
-    const result = await client.getPullRequestConflicts('gchtech', 'ubid-backend', 12);
+    const result = await client.getPullRequestConflicts('acme', 'core-api', 12);
     assert.equal(result.hasConflict, true);
     assert.equal(result.conflictCount, 2);
     assert.deepEqual(result.conflictingFiles, ['src/server.js', 'package.json']);
@@ -631,33 +636,33 @@ describe('BitbucketClient', () => {
         if (capturedUrl.includes('/pullrequests/42')) {
           return httpResponse(200, {
             id: 42,
-            reviewers: [{ display_name: 'Oscar' }],
-            participants: [{ user: { display_name: 'Oscar' }, approved: true }],
+            reviewers: [{ display_name: 'John' }],
+            participants: [{ user: { display_name: 'John' }, approved: true }],
           });
         }
         return httpResponse(200, { values: [] });
       },
     });
 
-    await client.listPullRequests({ workspace: 'gchtech', repositorySlug: 'ubid-backend', state: 'OPEN' });
+    await client.listPullRequests({ workspace: 'acme', repositorySlug: 'core-api', state: 'OPEN' });
     assert.match(capturedUrl, /fields=%2Bvalues\.participants%2C%2Bvalues\.reviewers/);
 
-    const singlePR = await client.getPullRequest('gchtech', 'ubid-backend', 42);
+    const singlePR = await client.getPullRequest('acme', 'core-api', 42);
     assert.equal(singlePR.id, 42);
-    assert.equal(singlePR.reviewers[0].display_name, 'Oscar');
+    assert.equal(singlePR.reviewers[0].display_name, 'John');
   });
 });
 
 describe('renderRepositoriesPage', () => {
   test('renders the pull request board and escapes config that could break the page', () => {
     const html = renderRepositoriesPage({
-      workspace: 'gchtech',
-      repositories: ['ubid-backend'],
+      workspace: 'acme',
+      repositories: ['core-api'],
       refreshIntervalMs: 15000,
       states: ['OPEN', 'DRAFT', 'MERGED', 'DECLINED'],
     });
     assert.match(html, /Pull requests/);
-    assert.match(html, /ubid-backend/);
+    assert.match(html, /core-api/);
     assert.match(html, /teams-copy-button/);
     assert.match(html, /teams-modal/);
     assert.match(html, /teams-only-unreviewed/);

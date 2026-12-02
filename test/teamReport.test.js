@@ -151,14 +151,14 @@ describe('TeamReportService static report generation and management', () => {
       async searchIssuesDetailed() {
         return [
           {
-            key: 'CS-101',
+            key: 'PROJ-101',
             fields: {
               summary: 'Implement OAuth auth flow',
               issuetype: { name: 'Story' },
               status: { name: 'Done', statusCategory: { key: 'done' } },
               created: '2026-11-01T10:00:00Z',
               resolutiondate: '2026-11-05T15:00:00Z',
-              assignee: { displayName: 'Victor Diaz', emailAddress: 'victor.diaz@intive.com' },
+              assignee: { displayName: 'Jane Doe', emailAddress: 'jane.doe@example.com' },
             },
             changelog: {
               histories: [
@@ -174,14 +174,14 @@ describe('TeamReportService static report generation and management', () => {
             },
           },
           {
-            key: 'CS-102',
+            key: 'PROJ-102',
             fields: {
               summary: 'Fix race condition in token refresh',
               issuetype: { name: 'Bug' },
               status: { name: 'Done', statusCategory: { key: 'done' } },
               created: '2026-11-03T10:00:00Z',
               resolutiondate: '2026-11-07T12:00:00Z',
-              assignee: { displayName: 'Victor Diaz', emailAddress: 'victor.diaz@intive.com' },
+              assignee: { displayName: 'Jane Doe', emailAddress: 'jane.doe@example.com' },
             },
             changelog: {
               histories: [
@@ -218,9 +218,9 @@ describe('TeamReportService static report generation and management', () => {
               state: 'MERGED',
               created_on: '2026-11-01T12:00:00Z',
               updated_on: '2026-11-05T12:00:00Z',
-              author: { display_name: 'Victor Diaz', account_id: 'acc-1' },
+              author: { display_name: 'Jane Doe', account_id: 'acc-1' },
               participants: [
-                { user: { display_name: 'Oscar Toro', account_id: 'acc-2' }, approved: true },
+                { user: { display_name: 'John Smith', account_id: 'acc-2' }, approved: true },
               ],
             },
           ],
@@ -232,7 +232,7 @@ describe('TeamReportService static report generation and management', () => {
             {
               hash: 'abc1234',
               date: '2026-11-02T12:00:00Z',
-              author: { user: { display_name: 'Victor Diaz' } },
+              author: { user: { display_name: 'Jane Doe' } },
             },
           ],
         };
@@ -243,9 +243,9 @@ describe('TeamReportService static report generation and management', () => {
       jiraClient: mockJiraClient,
       bitbucketClient: mockBitbucketClient,
       bitbucketConfig: {
-        workspace: 'gchtech',
-        repositories: ['ubid-backend'],
-        users: ['victor.diaz@intive.com', 'oscar.toro@intive.com'],
+        workspace: 'acme',
+        repositories: ['core-api'],
+        users: ['jane.doe@example.com', 'john.smith@example.com'],
       },
       reportsDir: tmpReportsDir,
     });
@@ -259,18 +259,18 @@ describe('TeamReportService static report generation and management', () => {
     assert.equal(report.teamSummary.totalPrsMerged, 1);
     assert.equal(report.teamSummary.totalCommits, 1);
 
-    const victor = report.members.find((m) => m.identifier === 'victor.diaz@intive.com');
-    assert.ok(victor);
-    assert.equal(victor.jira.resolvedCount, 2);
-    assert.equal(victor.jira.resolvedByType.story, 1);
-    assert.equal(victor.jira.resolvedByType.bug, 1);
-    assert.equal(victor.jira.qaBouncesCount, 1);
-    assert.equal(victor.bitbucket.prsMerged, 1);
-    assert.equal(victor.bitbucket.commits, 1);
+    const jane = report.members.find((m) => m.identifier === 'jane.doe@example.com');
+    assert.ok(jane);
+    assert.equal(jane.jira.resolvedCount, 2);
+    assert.equal(jane.jira.resolvedByType.story, 1);
+    assert.equal(jane.jira.resolvedByType.bug, 1);
+    assert.equal(jane.jira.qaBouncesCount, 1);
+    assert.equal(jane.bitbucket.prsMerged, 1);
+    assert.equal(jane.bitbucket.commits, 1);
 
-    const oscar = report.members.find((m) => m.identifier === 'oscar.toro@intive.com');
-    assert.ok(oscar);
-    assert.equal(oscar.bitbucket.prsReviewed, 1);
+    const john = report.members.find((m) => m.identifier === 'john.smith@example.com');
+    assert.ok(john);
+    assert.equal(john.bitbucket.prsReviewed, 1);
 
     // Verify static storage
     const list = await service.listReports();
@@ -285,8 +285,8 @@ describe('TeamReportService static report generation and management', () => {
     const md = service.generateMarkdownExport(report);
     assert.match(md, /Reporte de Rendimiento del Equipo/);
     assert.match(md, /Tickets Jira Resueltos/);
-    assert.match(md, /Victor Diaz/);
-    assert.match(md, /CS-102/);
+    assert.match(md, /Jane Doe/);
+    assert.match(md, /PROJ-102/);
 
     // Verify deletion
     const deleted = await service.deleteReport(report.id);
@@ -299,9 +299,9 @@ describe('TeamReportService static report generation and management', () => {
 describe('renderReportsPage view', () => {
   test('renders navigation, Generate team report button, and embeds config', () => {
     const html = renderReportsPage({
-      workspace: 'gchtech',
-      repositories: ['ubid-backend'],
-      users: ['victor.diaz@intive.com'],
+      workspace: 'acme',
+      repositories: ['core-api'],
+      users: ['jane.doe@example.com'],
       activeReport: {
         id: 'report-2026-11-18',
         title: 'Team Performance Report',
@@ -326,12 +326,12 @@ describe('renderReportsPage view', () => {
 describe('JiraClient REST API v3 and user identity matching', () => {
   test('buildAuthorIdentityKeys handles Jira camelCase fields correctly', () => {
     const jiraAssignee = {
-      displayName: 'Victor Diaz',
-      accountId: '712020:1c779ff6-39ae-40d4-8f51-5a61a1421315',
+      displayName: 'Jane Doe',
+      accountId: '000000:11111111-2222-3333-4444-555555555555',
     };
     const keys = buildAuthorIdentityKeys(jiraAssignee);
-    assert.ok(keys.includes('victor diaz'));
-    assert.ok(keys.includes('712020:1c779ff6-39ae-40d4-8f51-5a61a1421315'));
+    assert.ok(keys.includes('jane doe'));
+    assert.ok(keys.includes('000000:11111111-2222-3333-4444-555555555555'));
   });
 
   test('searchIssuesDetailed sends expand as string and supports token pagination', async () => {

@@ -55,7 +55,7 @@ describe('BitbucketClient MCP read & write methods', () => {
       },
     });
 
-    const created = await client.createPullRequest('gchtech', 'ubid-backend', {
+    const created = await client.createPullRequest('acme', 'core-api', {
       title: 'Add Bitbucket MCP',
       sourceBranch: 'feat/bb-mcp',
       destinationBranch: 'main',
@@ -64,18 +64,18 @@ describe('BitbucketClient MCP read & write methods', () => {
     });
     assert.equal(created.id, 99);
 
-    const diff = await client.getPullRequestDiff('gchtech', 'ubid-backend', 99);
+    const diff = await client.getPullRequestDiff('acme', 'core-api', 99);
     assert.match(diff, /diff --git/);
 
-    await client.addPullRequestComment('gchtech', 'ubid-backend', 99, {
+    await client.addPullRequestComment('acme', 'core-api', 99, {
       content: 'Looks good!',
       inline: { path: 'src/index.js', to: 42 },
     });
-    await client.approvePullRequest('gchtech', 'ubid-backend', 99);
-    await client.unapprovePullRequest('gchtech', 'ubid-backend', 99);
-    await client.requestChangesPullRequest('gchtech', 'ubid-backend', 99);
-    await client.mergePullRequest('gchtech', 'ubid-backend', 99, { mergeStrategy: 'squash', closeSourceBranch: true });
-    await client.declinePullRequest('gchtech', 'ubid-backend', 99);
+    await client.approvePullRequest('acme', 'core-api', 99);
+    await client.unapprovePullRequest('acme', 'core-api', 99);
+    await client.requestChangesPullRequest('acme', 'core-api', 99);
+    await client.mergePullRequest('acme', 'core-api', 99, { mergeStrategy: 'squash', closeSourceBranch: true });
+    await client.declinePullRequest('acme', 'core-api', 99);
 
     assert.equal(requests[0].method, 'POST');
     assert.equal(requests[0].body.source.branch.name, 'feat/bb-mcp');
@@ -96,8 +96,8 @@ describe('Bitbucket MCP Server protocol integration', () => {
       logger: silentLogger,
       config: {
         configured: true,
-        workspace: 'gchtech',
-        repositories: ['ubid-backend', 'gch-auth0'],
+        workspace: 'acme',
+        repositories: ['core-api', 'auth-service'],
         users: ['dev@example.com'],
         refreshIntervalMs: 30000,
         cacheTtlMs: 60000,
@@ -112,7 +112,7 @@ describe('Bitbucket MCP Server protocol integration', () => {
   test('lists all 18 Bitbucket MCP tools and executes read & write actions cleanly', async () => {
     const mockClient = {
       async listPullRequests({ repositorySlug }) {
-        if (repositorySlug === 'ubid-backend') {
+        if (repositorySlug === 'core-api') {
           return {
             values: [
               {
@@ -230,8 +230,8 @@ describe('Bitbucket MCP Server protocol integration', () => {
       assert.ok(toolNames.includes('bitbucket_merge_pull_request'));
 
       const cfg = JSON.parse((await client.callTool({ name: 'bitbucket_config', arguments: {} })).content[0].text);
-      assert.equal(cfg.workspace, 'gchtech');
-      assert.deepEqual(cfg.repositories, ['ubid-backend', 'gch-auth0']);
+      assert.equal(cfg.workspace, 'acme');
+      assert.deepEqual(cfg.repositories, ['core-api', 'auth-service']);
 
       const prs = JSON.parse((await client.callTool({ name: 'bitbucket_list_pull_requests', arguments: {} })).content[0].text);
       assert.equal(prs.totalPullRequests, 1);
@@ -239,40 +239,40 @@ describe('Bitbucket MCP Server protocol integration', () => {
 
       const diffRes = await client.callTool({
         name: 'bitbucket_get_pr_diff',
-        arguments: { repository: 'ubid-backend', pullRequestId: 42 },
+        arguments: { repository: 'core-api', pullRequestId: 42 },
       });
       assert.match(diffRes.content[0].text, /Files changed: 1 \(\+25 \/ -4\)/);
       assert.match(diffRes.content[0].text, /export const x = 1/);
 
       const logs = JSON.parse((await client.callTool({
         name: 'bitbucket_get_pipeline_logs',
-        arguments: { repository: 'ubid-backend', buildNumber: 105 },
+        arguments: { repository: 'core-api', buildNumber: 105 },
       })).content[0].text);
       assert.equal(logs.steps[0].result, 'FAILED');
       assert.match(logs.steps[0].log, /AssertionError/);
 
       const created = JSON.parse((await client.callTool({
         name: 'bitbucket_create_pull_request',
-        arguments: { repository: 'ubid-backend', title: 'New PR', sourceBranch: 'feat/y', destinationBranch: 'main' },
+        arguments: { repository: 'core-api', title: 'New PR', sourceBranch: 'feat/y', destinationBranch: 'main' },
       })).content[0].text);
       assert.equal(created.id, 77);
 
       const comment = JSON.parse((await client.callTool({
         name: 'bitbucket_add_pr_comment',
-        arguments: { repository: 'ubid-backend', pullRequestId: 77, content: 'Nit', filePath: 'src/a.js', toLine: 10 },
+        arguments: { repository: 'core-api', pullRequestId: 77, content: 'Nit', filePath: 'src/a.js', toLine: 10 },
       })).content[0].text);
       assert.equal(comment.commentId, 901);
       assert.equal(comment.inline.path, 'src/a.js');
 
       const review = JSON.parse((await client.callTool({
         name: 'bitbucket_review_pull_request',
-        arguments: { repository: 'ubid-backend', pullRequestId: 77, action: 'approve' },
+        arguments: { repository: 'core-api', pullRequestId: 77, action: 'approve' },
       })).content[0].text);
       assert.equal(review.reviewed, true);
 
       const merged = JSON.parse((await client.callTool({
         name: 'bitbucket_merge_pull_request',
-        arguments: { repository: 'ubid-backend', pullRequestId: 77, mergeStrategy: 'squash' },
+        arguments: { repository: 'core-api', pullRequestId: 77, mergeStrategy: 'squash' },
       })).content[0].text);
       assert.equal(merged.state, 'MERGED');
       assert.equal(merged.mergeCommitHash, 'deadbeef');

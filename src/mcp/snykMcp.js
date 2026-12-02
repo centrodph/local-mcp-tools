@@ -268,7 +268,7 @@ export function createSnykMcpServer(dependencies = {}) {
     if (dependencies.snykClient) {
       const cfg = dependencies.config || {
         configured: true,
-        defaultOrg: 'ptadicherla',
+        defaultOrg: 'my-org',
         apiBaseUrl: DEFAULT_SNYK_API_BASE_URL,
         appBaseUrl: DEFAULT_SNYK_APP_BASE_URL,
         apiVersion: DEFAULT_SNYK_API_VERSION,
@@ -384,7 +384,7 @@ export function createSnykMcpServer(dependencies = {}) {
       description: 'List Snyk targets (connected repositories / container registries) in a Snyk organization.',
       inputSchema: {
         org: z.string().optional().describe('Snyk org slug, name, or UUID (defaults to SNYK_CFG_ORG / SNYK_ORG)'),
-        query: z.string().optional().describe('Optional case-insensitive substring filter on target display name (e.g. "gch-account-service")'),
+        query: z.string().optional().describe('Optional case-insensitive substring filter on target display name (e.g. "my-service")'),
         origin: z.string().optional().describe('Optional origin filter (e.g. bitbucket-connect-app, github, cli)'),
         excludeEmpty: z.boolean().default(true).describe('Exclude targets with no monitored projects'),
         limit: z.number().int().min(1).max(200).default(50).describe('Maximum targets to return'),
@@ -433,7 +433,7 @@ export function createSnykMcpServer(dependencies = {}) {
       description: 'List monitored Snyk projects in an organization (e.g. https://app.snyk.io/org/<slug>/projects) with latest critical/high/medium/low issue counts.',
       inputSchema: {
         org: z.string().optional().describe('Snyk org slug, name, or UUID (defaults to SNYK_CFG_ORG / SNYK_ORG)'),
-        query: z.string().optional().describe('Case-insensitive substring filter on project name or target file (e.g. "gch-account-service")'),
+        query: z.string().optional().describe('Case-insensitive substring filter on project name or target file (e.g. "my-service")'),
         targetId: z.string().optional().describe('Optional target UUID from snyk_list_targets to scope projects to a single repository'),
         types: z.array(z.string()).optional().describe('Optional project type filter, e.g. ["npm", "pnpm", "sast", "dockerfile", "terraformconfig"]'),
         origins: z.array(z.string()).optional().describe('Optional origin filter, e.g. ["bitbucket-connect-app", "cli"]'),
@@ -697,9 +697,9 @@ export function createSnykMcpServer(dependencies = {}) {
     'snyk_get_project_summary',
     {
       title: 'Get Snyk Repository / Project Summary',
-      description: 'Find all Snyk projects matching a repository or name substring (e.g. "gch-account-service") and return aggregated severity counts plus top open issues.',
+      description: 'Find all Snyk projects matching a repository or name substring (e.g. "my-service") and return aggregated severity counts plus top open issues.',
       inputSchema: {
-        query: z.string().min(1).describe('Repository or project name substring, e.g. "gch-account-service"'),
+        query: z.string().min(1).describe('Repository or project name substring, e.g. "my-service"'),
         org: z.string().optional().describe('Snyk org slug, name, or UUID (defaults to SNYK_CFG_ORG / SNYK_ORG)'),
         includeIssues: z.boolean().default(true).describe('Fetch top open issues for matching projects that have open findings'),
         maxIssuesPerProject: z.number().int().min(1).max(50).default(15).describe('Max open issues to include per project'),

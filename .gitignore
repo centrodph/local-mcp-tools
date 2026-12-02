@@ -1,5 +1,7 @@
 node_modules/
 .env
 .DS_Store
-# Generated tickets & attachments
+
+# Generated tickets, attachments & team reports (may contain private Jira/Bitbucket data)
 tickets/
+reports/

@@ -141,7 +141,7 @@ describe('BitbucketActivityService', () => {
       client,
       config: {
         workspace: 'testws',
-        repositories: ['ubid-backend'],
+        repositories: ['core-api'],
         users: ['emmanuel@example.com'],
       },
       logger: silentLogger,
@@ -163,7 +163,7 @@ describe('BitbucketActivityService', () => {
     assert.equal(result.summary.linesRemoved, 20);
 
     assert.equal(result.byRepository.length, 1);
-    assert.equal(result.byRepository[0].repository, 'ubid-backend');
+    assert.equal(result.byRepository[0].repository, 'core-api');
     assert.equal(result.byRepository[0].prs, 2);
     assert.equal(result.byRepository[0].percentage, 100);
     assert.equal(result.byRepository[0].linesAdded, 100);

@@ -43,6 +43,13 @@ function firstEnvironmentValue(names) {
  */
 function parseWorkspace(rawValue) {
   const value = (rawValue || '').trim() || DEFAULT_BITBUCKET_WORKSPACE;
+  if (!value) {
+    return {
+      valid: false,
+      value: '',
+      error: '',
+    };
+  }
   if (!REPOSITORY_SLUG_PATTERN.test(value)) {
     return {
       valid: false,
@@ -165,6 +172,7 @@ export function getBitbucketConfig() {
   const missing = [];
   if (!email) missing.push('BITBUCKET_EMAIL');
   if (!apiToken) missing.push('BITBUCKET_API_TOKEN');
+  if (!workspace.value && !workspace.error) missing.push('BITBUCKET_WORKSPACE');
 
   const configured = missing.length === 0 && workspace.valid && repositories.valid;
   const configurationError = configured

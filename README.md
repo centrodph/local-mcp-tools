@@ -1,22 +1,34 @@
-# Jira to Markdown Exporter
+# Engineering Hub — Jira, Bitbucket & Snyk Toolkit + MCP Suite
 
-A Node.js tool to fetch tickets from Jira Cloud and export them into clean GitHub-Flavored Markdown (`.md`) files with YAML frontmatter, subtasks, linked issues, attachments metadata, and comments.
+A Node.js CLI, Web Dashboard, and **Model Context Protocol (MCP)** suite for **Jira Cloud**, **Bitbucket Cloud**, and **Snyk Cloud**.
+
+Export Jira tickets to clean GitHub-Flavored Markdown, monitor Bitbucket pull requests, developer activity, team performance reports, and `release/vX.X.X` cuts, and expose Jira, Bitbucket, and Snyk actions directly to AI agents in **Cursor** and **Antigravity (AGY)**.
 
 ---
 
 ## ✨ Features
 
-- **YAML Frontmatter**: Includes issue key, summary, issue type, status, priority, resolution, assignee, reporter, creator, timestamps, sprints, parent/epic, story points, and direct Jira URL.
-- **GFM Markdown Conversion**: Converts rich Jira text (HTML and Atlassian Document Format) into clean markdown including headings, bold/italic, tables, code blocks, lists, quotes, and user mentions.
-- **Sub-Tasks & Linked Issues**: Generates tables listing all related subtasks and linked issues with status, summary, and links.
-- **Attachments**: Summarizes all attachments in a table. Supports downloading attachments locally with `--attachments` (`-a`), automatically relinking images in markdown to the local directory.
-- **Comments**: Formats all comments chronologically with author and timestamp.
-- **CLI & Interactive Modes**:
-  - Run with direct ticket keys (single or multiple).
-  - Search tickets using **JQL**.
-  - Run interactively with zero arguments for guided prompts.
-- **Web UI**: Built-in dashboard to fetch tickets, browse saved exports, and preview rendered HTML or raw Markdown.
-- **Repository status**: Live Bitbucket pull-request board for a watched set of repositories, including review state and the latest pipeline result.
+- **Jira to Markdown Exporter (CLI & Web UI `/`)**:
+  - Exports tickets with YAML frontmatter (key, summary, type, status, priority, resolution, assignee, reporter, creator, timestamps, sprints, parent/epic, story points, Jira URL).
+  - Converts Jira HTML and Atlassian Document Format (ADF) into clean GFM Markdown (headings, tables, code blocks, lists, quotes, user mentions).
+  - Includes subtasks, linked issues, chronological comments, and optional local attachment downloads (`-a`).
+- **Pull Request Board (`/repositories`)**:
+  - Live Bitbucket Cloud PR board across watched `REPOSITORIES`, filtered by `BITBUCKET_USERS`.
+  - Shows review/approval state, merge conflict detection, and the newest Bitbucket Pipeline status, auto-refreshing every 30 seconds.
+  - **Copy for Teams**: Copies open PRs grouped by repository with direct links and age (`abierto hace X días/horas`), with optional toggles for drafts, conflicts, unreviewed PRs, and compact details.
+- **Developer Activity Dashboard (`/activity`)**:
+  - Interactive pie chart of PR distribution by repository, repository breakdown table (`PRs`, `Lines +`, `Lines -`, `Commits`), and searchable PR/Commit tabs across 7d/15d/30d/60d windows.
+- **Team Performance Reports (`/reports`)**:
+  - Generates comparative Jira + Bitbucket reports: resolved tickets (Stories/Bugs/Tasks), average & total `In Progress` cycle time, QA bounce tracking (`QA -> Dev`), PRs merged/reviewed, and commits.
+  - Saves report snapshots locally in `./reports/` (gitignored) with history switching, JSON download, print view, and Microsoft Teams export.
+- **Release Tracker (`/releases`)**:
+  - Tracks branches following the `release/vX.X.X` convention across watched repositories.
+  - Displays the **last 2 minor versions** per repository with the **creation (cut) date** and **last update date** (including patch branches), in both summary table and per-repo card views, with one-click **Copy for Teams** (list or compact table format).
+- **MCP Servers for Cursor & Antigravity (AGY)**:
+  - **`tool-jira`** (16 read & write Jira Cloud tools)
+  - **`tool-bitbucket`** (18 read & write Bitbucket Cloud tools)
+  - **`tool-snyk`** (11 read-only Snyk Cloud org/target/project/issue tools)
+  - Supports both **Stdio** (zero background daemon required) and **Streamable HTTP** (`/mcp`, `/mcp/bitbucket`, `/mcp/snyk`).
 
 ---
 
@@ -24,7 +36,8 @@ A Node.js tool to fetch tickets from Jira Cloud and export them into clean GitHu
 
 ### 1. Requirements
 - Node.js 18+
-- Jira Cloud account with an API token
+- Atlassian API token(s) for Jira Cloud and/or Bitbucket Cloud
+- Optional: Snyk API token (`https://app.snyk.io/account`)
 
 ### 2. Install Dependencies
 ```bash
@@ -32,9 +45,14 @@ npm install
 ```
 
 ### 3. Configure Environment
-Create or edit your `.env` file (see `.env.example`):
+Copy `.env.example` to `.env` and fill in your credentials:
+
+```bash
+cp .env.example .env
+```
 
 ```env
+# Jira Configuration
 JIRA_BASE_URL=https://your-domain.atlassian.net
 JIRA_EMAIL=your-email@example.com
 JIRA_API_TOKEN=your-jira-api-token
@@ -42,14 +60,27 @@ JIRA_API_TOKEN=your-jira-api-token
 # Optional: Default output folder for markdown tickets (defaults to ./tickets)
 OUTPUT_PATH=./tickets
 
-# Optional: Server port for Web UI (defaults to 3099)
+# Optional: Server port for Web UI & HTTP MCP endpoints (defaults to 3099)
 PORT=3099
+
+# Bitbucket Cloud Configuration (Dashboards + tool-bitbucket MCP)
+# Read scopes: read:repository:bitbucket, read:pullrequest:bitbucket, read:pipeline:bitbucket
+# Write scopes (for MCP PR actions): write:pullrequest:bitbucket
+BITBUCKET_EMAIL=your-email@example.com
+BITBUCKET_API_TOKEN=your-bitbucket-scoped-api-token
+BITBUCKET_WORKSPACE=your-workspace
+REPOSITORIES=my-backend,my-frontend,my-shared-sdk
+BITBUCKET_USERS=jane.doe@example.com,john.smith@example.com
+
+# Snyk Cloud MCP (tool-snyk)
+SNYK_TOKEN=your-snyk-api-token
+SNYK_CFG_ORG=your-snyk-org-slug
 ```
 
-> **How to get a Jira API Token:**
+> **How to get an Atlassian API Token:**
 > 1. Log in to [Atlassian API Tokens](https://id.atlassian.com/manage-profile/security/api-tokens).
-> 2. Click **Create API token**.
-> 3. Copy the token into your `.env` file.
+> 2. Create a Jira token for `JIRA_API_TOKEN`, and a Bitbucket-scoped token for `BITBUCKET_API_TOKEN`.
+> 3. Copy the tokens into your local `.env` file and restart the server after changes.
 
 ---
 
@@ -62,75 +93,45 @@ npm run web
 npm run server
 ```
 
-Open **`http://localhost:3099`** in your browser to:
-- Submit ticket keys or JQL queries through a form.
-- Download attachments automatically.
-- Browse and search saved tickets in the sidebar.
-- Toggle between live HTML preview and raw Markdown.
-- Delete or manage saved tickets.
-
-Open **`http://localhost:3099/repositories`** for the live pull-request board. It lists open pull requests for the repositories in `REPOSITORIES`, limited to authors in `BITBUCKET_USERS`. Review state and the newest Bitbucket Pipeline are included, and the page refreshes every 30 seconds.
-
-Open **`http://localhost:3099/activity`** for the developer activity dashboard. It presents:
-- An interactive **Pie Chart** showing pull requests distributed by repository with percentage share.
-- A **Repository Breakdown** table with columns for `Repository`, `PRs`, `Lines +`, `Lines -`, and `Commits`.
-- Sub-tabs for **Pull Requests** (filtered by status and search) and **Commits** (with short hash and direct links).
-- Configurable time ranges (7d, 15d, 30d, 60d) and repository filtering via the sidebar.
-- Seamless navigation by clicking on any author name or user badge in the pull-request board.
-
-`REPOSITORIES` is a comma-separated list of repository slugs. `BITBUCKET_USERS` is a comma-separated list of emails or display names. An email is matched to the Bitbucket author display name and, when Jira can resolve it, to the shared Atlassian account id. The board needs an API token with the Bitbucket scopes `read:repository:bitbucket`, `read:pullrequest:bitbucket`, and `read:pipeline:bitbucket`, set as `BITBUCKET_API_TOKEN`. Restart the server after changing `.env`.
+Available pages:
+- **`http://localhost:3099/`** — **Tickets**: Fetch tickets by key or JQL, download attachments, browse/search saved exports, toggle rendered HTML vs. raw Markdown, and delete saved files.
+- **`http://localhost:3099/repositories`** — **Pull Requests**: Live PR board for `REPOSITORIES` filtered by `BITBUCKET_USERS`, with review state, merge conflicts, pipeline status, and **Copy for Teams** grouped by repository.
+- **`http://localhost:3099/activity`** — **User Activity**: Developer PR pie chart, repository breakdown (`PRs`, `Lines +`, `Lines -`, `Commits`), and searchable PR/Commit lists over 7d/15d/30d/60d.
+- **`http://localhost:3099/reports`** — **Team Reports**: Async generation of team Jira + Bitbucket reports with historical snapshots saved locally under `./reports/` and Teams/JSON export.
+- **`http://localhost:3099/releases`** — **Releases**: Tracks the last 2 minor `release/vX.X.X` branches per repository with creation (cut) date and last update date, plus rich Teams copy.
 
 ---
 
-## 📖 CLI Usage
+## 📖 CLI Usage (Jira Exporter)
 
 ### 1. Interactive Mode
-Run without arguments to launch the interactive prompt:
 ```bash
 npm start
 ```
-You will be prompted to select whether to enter ticket keys or run a JQL query, choose an output folder, and choose whether to download attachments.
 
 ### 2. Export Single or Multiple Tickets
 ```bash
-# Single ticket
 npm start PROJ-101
-
-# Multiple tickets
 npm start PROJ-101 PROJ-102 PROJ-103
 ```
 
 ### 3. Export by JQL Query
-Fetch tickets matching any valid Jira JQL query:
 ```bash
-# Tickets in a project
 npm start -- --jql "project = PROJ order by created desc" --max 10
-
-# In-progress tickets assigned to current user
 npm start -- --jql "assignee = currentUser() AND status = 'In Progress'"
 ```
 
-### 4. Download Attachments Locally
-Add the `-a` or `--attachments` flag to download all attachments into a `<KEY>_attachments/` subfolder and rewrite markdown image links to point locally:
+### 4. Additional Options
 ```bash
+# Download attachments locally and rewrite image links
 npm start PROJ-101 -a
-```
 
-### 5. Custom Output Directory
-Use `-o` or `--output` to specify where files should be written:
-```bash
+# Custom output directory
 npm start PROJ-101 -o ./documentation/tickets
-```
 
-### 6. Output to Terminal (stdout)
-Print directly to stdout (useful for piping into other CLI tools or previewing):
-```bash
+# Print markdown directly to stdout
 npm start PROJ-101 --stdout
 ```
-
----
-
-## 🛠️ CLI Options Reference
 
 ```text
 Usage: jira-to-md [options] [ticketKeys...]
@@ -142,7 +143,7 @@ Options:
   -V, --version               output the version number
   -q, --jql <query>           JQL search query to fetch matching tickets
   -o, --output <dir>          Output directory for markdown files
-  -a, --attachments          Download attachment files locally into ticket folder
+  -a, --attachments           Download attachment files locally into ticket folder
   -m, --max <number>          Maximum tickets to fetch with JQL search (default: 20)
   --stdout                    Print markdown to stdout instead of saving to file
   -h, --help                  display help for command
@@ -150,80 +151,9 @@ Options:
 
 ---
 
-## 📄 Output Markdown Example
-
-Each ticket produces a markdown file formatted like this:
-
-```markdown
----
-key: "PROJ-101"
-title: "Implement authentication service"
-type: "Task"
-status: "In Progress"
-priority: "High"
-resolution: "Unresolved"
-assignee: "Jane Doe"
-reporter: "John Smith"
-creator: "John Smith"
-created: "2026-09-01T10:00:00.000Z"
-updated: "2026-09-02T12:00:00.000Z"
-labels: ["backend", "auth"]
-components: ["auth-module"]
-fixVersions: ["v1.0.0"]
-parent: "PROJ-100"
-sprints: ["Sprint 1"]
-url: "https://your-domain.atlassian.net/browse/PROJ-101"
----
-
-# [PROJ-101] Implement authentication service
-
-> **Type:** Task | **Status:** `In Progress` | **Priority:** High | **Resolution:** Unresolved
-> **Assignee:** Jane Doe | **Reporter:** John Smith
-> **Sprint:** Sprint 1
-> **Parent / Epic:** [PROJ-100](https://your-domain.atlassian.net/browse/PROJ-100) - Core Infrastructure
-> **Jira URL:** [https://your-domain.atlassian.net/browse/PROJ-101](https://your-domain.atlassian.net/browse/PROJ-101)
-
-## Description
-
-User authentication flow requirements and details.
-
-![diagram.png](./PROJ-101_attachments/diagram.png)
-
-## Sub-Tasks (1)
-
-| Status | Key | Summary | Assignee |
-|---|---|---|---|
-| `To Do` | [PROJ-102](https://your-domain.atlassian.net/browse/PROJ-102) | Configure JWT token validation | Jane Doe |
-
-## Attachments (1)
-
-| Filename | Size | Author | Date | Download / View |
-|---|---|---|---|---|
-| `diagram.png` | 120.5 KB | John Smith | 2026-09-01 | [Download](./PROJ-101_attachments/diagram.png) |
-
-## Comments (1)
-
-### 💬 John Smith — *2026-09-01T11:00:00.000Z*
-
-Initial requirements finalized.
-
----
-```
-
----
-
-## 🧪 Running Tests
-
-```bash
-npm test
-```
-Runs unit tests validating ADF parsing, markdown conversion, YAML frontmatter generation, Bitbucket dashboards, and the Jira MCP server.
-
----
-
 ## 🤖 Jira, Bitbucket & Snyk MCP Servers (Cursor & Antigravity / AGY)
 
-This repository exposes **Model Context Protocol (MCP)** servers for **Jira Cloud** (`tool-jira`), **Bitbucket Cloud** (`tool-bitbucket`), and **Snyk Cloud** (`tool-snyk`) so AI agents in **Cursor** and **Antigravity (AGY)** can read and execute actions directly using your `.env` credentials.
+This repository exposes **Model Context Protocol (MCP)** servers for **Jira Cloud** (`tool-jira`), **Bitbucket Cloud** (`tool-bitbucket`), and **Snyk Cloud** (`tool-snyk`) so AI agents in **Cursor** and **Antigravity (AGY)** can read and execute actions directly using your local `.env` credentials.
 
 ### Available Jira MCP Tools (`tool-jira`)
 - **Read / Discovery**: `jira_whoami`, `jira_get_issue`, `jira_search_issues`, `jira_list_projects`, `jira_get_project_issue_types`, `jira_search_users`, `jira_get_transitions`, `jira_get_comments`
@@ -233,12 +163,12 @@ This repository exposes **Model Context Protocol (MCP)** servers for **Jira Clou
 - **Read / Discovery**: `bitbucket_config`, `bitbucket_list_repositories`, `bitbucket_list_pull_requests`, `bitbucket_get_pull_request`, `bitbucket_get_pr_diff`, `bitbucket_get_pr_comments`, `bitbucket_list_branches`, `bitbucket_list_commits`, `bitbucket_list_pipelines`, `bitbucket_get_pipeline_logs`, `bitbucket_get_releases`, `bitbucket_get_file`
 - **Write / Actions**: `bitbucket_create_pull_request`, `bitbucket_update_pull_request`, `bitbucket_add_pr_comment`, `bitbucket_review_pull_request`, `bitbucket_merge_pull_request`, `bitbucket_decline_pull_request`
 
-> Note: Read tools require `read:repository:bitbucket`, `read:pullrequest:bitbucket`, and `read:pipeline:bitbucket`. Write tools (creating/updating/commenting/reviewing/merging PRs) also require `write:pullrequest:bitbucket` on `BITBUCKET_API_TOKEN`.
+> Note: Read tools require `read:repository:bitbucket`, `read:pullrequest:bitbucket`, and `read:pipeline:bitbucket`. Write tools also require `write:pullrequest:bitbucket` on `BITBUCKET_API_TOKEN`.
 
 ### Available Snyk Cloud MCP Tools (`tool-snyk`)
 - **Read / Discovery**: `snyk_config`, `snyk_whoami`, `snyk_list_orgs`, `snyk_list_targets`, `snyk_list_projects`, `snyk_get_project`, `snyk_list_issues`, `snyk_get_issue`, `snyk_get_project_aggregated_issues`, `snyk_get_project_ignores`, `snyk_get_project_summary`
 
-> Note: Requires `SNYK_TOKEN` (and optionally `SNYK_CFG_ORG` or `SNYK_ORG`) in `.env` or your environment. Complements Snyk's local CLI MCP by exposing Snyk Cloud organizations, targets, monitored projects, and issues (`https://app.snyk.io/org/<slug>/projects`).
+> Note: Requires `SNYK_TOKEN` (and optionally `SNYK_CFG_ORG` or `SNYK_ORG`) in `.env` or your environment.
 
 ### One-Command Installation (Recommended — Stdio)
 Install into both **Cursor** (`~/.cursor/mcp.json`) and **Antigravity / AGY** (`~/.gemini/config/mcp_config.json`), preserving any existing MCP servers:
@@ -263,7 +193,7 @@ npm run mcp:install:agy
 npm run mcp:uninstall
 ```
 
-> By default, the installer registers stdio servers (`tool-jira`, `tool-bitbucket`, and `tool-snyk`) pointing to `src/mcpServer.js`, `src/bitbucketMcpServer.js`, and `src/snykMcpServer.js`, which automatically load credentials from this repository's `.env` (keeping secrets out of global config files). Pass `--embed-env` to embed the env vars directly into the MCP JSON file.
+> By default, the installer registers stdio servers (`tool-jira`, `tool-bitbucket`, `tool-snyk`) pointing to `src/mcpServer.js`, `src/bitbucketMcpServer.js`, and `src/snykMcpServer.js`, which load credentials from this repository's local `.env` (keeping secrets out of global config files). Pass `--embed-env` if you want to embed the env vars directly into the MCP JSON file.
 
 ### Manual Configuration
 
@@ -292,3 +222,20 @@ When running `npm run server`, the server also exposes stateless Streamable HTTP
 ```bash
 node scripts/install-mcp.js --all --server all --transport http
 ```
+
+---
+
+## 🔒 Privacy & Security Notes
+
+- `.env`, `tickets/`, and `reports/` are listed in `.gitignore` so API tokens, exported Jira issues, attachments, and team performance reports are never committed to version control.
+- Structured logs redact sensitive fields (`token`, `authorization`, `password`, `secret`, `email`, `credential`).
+- All MCP `*_config` tools omit tokens and secrets from their output.
+
+---
+
+## 🧪 Running Tests
+
+```bash
+npm test
+```
+Runs unit and protocol integration tests validating ADF conversion, Jira formatting, Bitbucket PR/Activity/Release dashboards, Team Reports, and the Jira/Bitbucket/Snyk MCP servers and installer.

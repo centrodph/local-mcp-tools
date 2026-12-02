@@ -583,12 +583,12 @@ app.get('/', (req, res) => {
           <div class="form-row">
             <div class="form-group">
               <label for="ticket-input"><i class="fa-solid fa-ticket"></i> Ticket Key(s)</label>
-              <input type="text" id="ticket-input" placeholder="e.g. RCS-575, RCS-274">
+              <input type="text" id="ticket-input" placeholder="e.g. PROJ-101, PROJ-102">
             </div>
 
             <div class="form-group">
               <label for="jql-input"><i class="fa-solid fa-magnifying-glass"></i> Or JQL Search Query</label>
-              <input type="text" id="jql-input" placeholder="e.g. project = RCS order by created desc">
+              <input type="text" id="jql-input" placeholder="e.g. project = PROJ order by created desc">
             </div>
 
             <div class="form-group" style="flex: 0;">

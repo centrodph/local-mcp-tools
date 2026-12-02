@@ -45,7 +45,7 @@ describe('SnykClient REST and v1 API methods', () => {
     const requests = [];
     const client = new SnykClient({
       apiToken: 'test-token',
-      defaultOrg: 'ptadicherla',
+      defaultOrg: 'acme-org',
       logger: silentLogger,
       fetchImpl: async (url, options = {}) => {
         const u = String(url);
@@ -62,20 +62,20 @@ describe('SnykClient REST and v1 API methods', () => {
         if (u.includes('/rest/orgs?')) {
           return httpResponse(200, {
             data: [
-              { id: '7d046855-5353-4a89-9fac-393343966289', attributes: { slug: 'ptadicherla', name: 'GCH Technologies' } },
+              { id: '11111111-2222-3333-4444-555555555555', attributes: { slug: 'acme-org', name: 'Acme Corp' } },
             ],
             links: {},
           });
         }
         if (u.includes('/projects?') && !u.includes('starting_after=page2')) {
           return httpResponse(200, {
-            data: [{ id: 'proj-1', attributes: { name: 'gchtech/repo-a:package.json', type: 'npm' } }],
-            links: { next: '/rest/orgs/7d046855-5353-4a89-9fac-393343966289/projects?version=2024-10-15&limit=100&starting_after=page2' },
+            data: [{ id: 'proj-1', attributes: { name: 'acme/repo-a:package.json', type: 'npm' } }],
+            links: { next: '/rest/orgs/11111111-2222-3333-4444-555555555555/projects?version=2024-10-15&limit=100&starting_after=page2' },
           });
         }
         if (u.includes('starting_after=page2')) {
           return httpResponse(200, {
-            data: [{ id: 'proj-2', attributes: { name: 'gchtech/repo-b:package.json', type: 'npm' } }],
+            data: [{ id: 'proj-2', attributes: { name: 'acme/repo-b:package.json', type: 'npm' } }],
             links: {},
           });
         }
@@ -99,8 +99,8 @@ describe('SnykClient REST and v1 API methods', () => {
     });
 
     const org = await client.resolveOrg();
-    assert.equal(org.id, '7d046855-5353-4a89-9fac-393343966289');
-    assert.equal(org.slug, 'ptadicherla');
+    assert.equal(org.id, '11111111-2222-3333-4444-555555555555');
+    assert.equal(org.slug, 'acme-org');
 
     const projects = await client.listProjects(org.id, { limit: 5, maxPages: 5 });
     assert.equal(projects.data.length, 2);
@@ -128,7 +128,7 @@ describe('Snyk Cloud MCP Server protocol integration', () => {
       logger: silentLogger,
       config: {
         configured: true,
-        defaultOrg: 'ptadicherla',
+        defaultOrg: 'acme-org',
         apiBaseUrl: 'https://api.snyk.io',
         appBaseUrl: 'https://app.snyk.io',
         apiVersion: '2024-10-15',
@@ -146,28 +146,28 @@ describe('Snyk Cloud MCP Server protocol integration', () => {
         return {
           id: 'user-1',
           attributes: {
-            name: 'Gerardo Perrucci',
-            username: 'gerardo',
-            email: 'gerardo@example.com',
+            name: 'Jane Doe',
+            username: 'janedoe',
+            email: 'jane.doe@example.com',
             default_org_context: 'org-uuid-1',
           },
         };
       },
       async listOrgs() {
         return {
-          orgs: [{ id: 'org-uuid-1', slug: 'ptadicherla', name: 'GCH Technologies', groupId: null, isPersonal: false }],
+          orgs: [{ id: 'org-uuid-1', slug: 'acme-org', name: 'Acme Corp', groupId: null, isPersonal: false }],
           truncated: false,
         };
       },
       async resolveOrg() {
-        return { id: 'org-uuid-1', slug: 'ptadicherla', name: 'GCH Technologies' };
+        return { id: 'org-uuid-1', slug: 'acme-org', name: 'Acme Corp' };
       },
       async listTargets() {
         return {
           data: [
             {
               id: 'target-1',
-              attributes: { display_name: 'gchtech/gch-account-service', url: 'https://bitbucket.org/gchtech/gch-account-service', is_private: true },
+              attributes: { display_name: 'acme/account-service', url: 'https://bitbucket.org/acme/account-service', is_private: true },
               relationships: { integration: { data: { attributes: { integration_type: 'bitbucket-connect-app' } } } },
             },
           ],
@@ -180,7 +180,7 @@ describe('Snyk Cloud MCP Server protocol integration', () => {
             {
               id: 'proj-npm',
               attributes: {
-                name: 'gchtech/gch-account-service:package.json',
+                name: 'acme/account-service:package.json',
                 type: 'npm',
                 origin: 'bitbucket-connect-app',
                 status: 'active',
@@ -193,7 +193,7 @@ describe('Snyk Cloud MCP Server protocol integration', () => {
             {
               id: 'proj-clean',
               attributes: {
-                name: 'gchtech/gch-auth0:package.json',
+                name: 'acme/auth-service:package.json',
                 type: 'npm',
                 origin: 'bitbucket-connect-app',
                 status: 'active',
@@ -209,7 +209,7 @@ describe('Snyk Cloud MCP Server protocol integration', () => {
       async getProject(orgId, projectId) {
         return {
           id: projectId,
-          attributes: { name: 'gchtech/gch-account-service:package.json', type: 'npm', status: 'active' },
+          attributes: { name: 'acme/account-service:package.json', type: 'npm', status: 'active' },
           meta: { latest_issue_counts: { critical: 0, high: 1, medium: 0, low: 0 } },
         };
       },
@@ -308,19 +308,19 @@ describe('Snyk Cloud MCP Server protocol integration', () => {
       assert.ok(toolNames.includes('snyk_get_project_summary'));
 
       const cfg = JSON.parse((await client.callTool({ name: 'snyk_config', arguments: {} })).content[0].text);
-      assert.equal(cfg.defaultOrg, 'ptadicherla');
+      assert.equal(cfg.defaultOrg, 'acme-org');
 
       const whoami = JSON.parse((await client.callTool({ name: 'snyk_whoami', arguments: {} })).content[0].text);
-      assert.equal(whoami.user.name, 'Gerardo Perrucci');
-      assert.equal(whoami.organizations[0].projectsUrl, 'https://app.snyk.io/org/ptadicherla/projects');
+      assert.equal(whoami.user.name, 'Jane Doe');
+      assert.equal(whoami.organizations[0].projectsUrl, 'https://app.snyk.io/org/acme-org/projects');
 
       const projects = JSON.parse((await client.callTool({
         name: 'snyk_list_projects',
-        arguments: { query: 'gch-account-service', onlyWithIssues: true },
+        arguments: { query: 'account-service', onlyWithIssues: true },
       })).content[0].text);
       assert.equal(projects.totalReturned, 1);
       assert.equal(projects.projects[0].issueCounts.high, 1);
-      assert.equal(projects.projects[0].webUrl, 'https://app.snyk.io/org/ptadicherla/project/proj-npm');
+      assert.equal(projects.projects[0].webUrl, 'https://app.snyk.io/org/acme-org/project/proj-npm');
 
       const issues = JSON.parse((await client.callTool({
         name: 'snyk_list_issues',
@@ -346,7 +346,7 @@ describe('Snyk Cloud MCP Server protocol integration', () => {
 
       const summary = JSON.parse((await client.callTool({
         name: 'snyk_get_project_summary',
-        arguments: { query: 'gch-account-service' },
+        arguments: { query: 'account-service' },
       })).content[0].text);
       assert.equal(summary.projectCount, 1);
       assert.equal(summary.totals.high, 1);

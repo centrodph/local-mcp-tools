@@ -113,9 +113,9 @@ export function createJiraMcpServer(dependencies = {}) {
     'jira_get_issue',
     {
       title: 'Get Jira Issue',
-      description: 'Fetch full details of a Jira issue by key (e.g. CS-123), including description, status, assignee, subtasks, linked issues, attachments, and comments.',
+      description: 'Fetch full details of a Jira issue by key (e.g. PROJ-123), including description, status, assignee, subtasks, linked issues, attachments, and comments.',
       inputSchema: {
-        issueKey: z.string().min(1).describe('Jira issue key, e.g. CS-123 or SCRP-37000'),
+        issueKey: z.string().min(1).describe('Jira issue key, e.g. PROJ-123'),
         format: z.enum(['markdown', 'json']).default('markdown').describe('Return formatted Markdown (default) or compact structured JSON'),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
@@ -161,7 +161,7 @@ export function createJiraMcpServer(dependencies = {}) {
     'jira_search_issues',
     {
       title: 'Search Jira Issues (JQL)',
-      description: 'Search Jira issues using a JQL query (e.g. "project = CS AND status != Done ORDER BY updated DESC").',
+      description: 'Search Jira issues using a JQL query (e.g. "project = PROJ AND status != Done ORDER BY updated DESC").',
       inputSchema: {
         jql: z.string().min(1).describe('Valid Jira Query Language (JQL) string'),
         maxResults: z.number().int().min(1).max(100).default(25).describe('Maximum number of issues to return (1-100)'),
@@ -223,7 +223,7 @@ export function createJiraMcpServer(dependencies = {}) {
       title: 'Get Project Issue Types',
       description: 'List valid issue types (e.g. Story, Bug, Task, Sub-task) for a given Jira project key.',
       inputSchema: {
-        projectKey: z.string().min(1).describe('Jira project key, e.g. CS or SCRP'),
+        projectKey: z.string().min(1).describe('Jira project key, e.g. PROJ'),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -276,7 +276,7 @@ export function createJiraMcpServer(dependencies = {}) {
       title: 'Get Issue Transitions',
       description: 'List all available workflow transitions (IDs and target status names) for a Jira issue.',
       inputSchema: {
-        issueKey: z.string().min(1).describe('Jira issue key, e.g. CS-123'),
+        issueKey: z.string().min(1).describe('Jira issue key, e.g. PROJ-123'),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -302,7 +302,7 @@ export function createJiraMcpServer(dependencies = {}) {
       title: 'Get Issue Comments',
       description: 'Fetch comments on a Jira issue in readable Markdown format.',
       inputSchema: {
-        issueKey: z.string().min(1).describe('Jira issue key, e.g. CS-123'),
+        issueKey: z.string().min(1).describe('Jira issue key, e.g. PROJ-123'),
         maxResults: z.number().int().min(1).max(100).default(50).describe('Maximum comments to return'),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
@@ -332,14 +332,14 @@ export function createJiraMcpServer(dependencies = {}) {
       title: 'Create Jira Issue',
       description: 'Create a new Jira issue (Task, Story, Bug, Sub-task, etc.) in a project. Description accepts plain text or basic Markdown and is automatically converted to ADF.',
       inputSchema: {
-        projectKey: z.string().min(1).describe('Jira project key, e.g. CS'),
+        projectKey: z.string().min(1).describe('Jira project key, e.g. PROJ'),
         issueType: z.string().min(1).default('Task').describe('Issue type name, e.g. Task, Story, Bug, Sub-task'),
         summary: z.string().min(1).describe('Short issue title / summary'),
         description: z.string().optional().describe('Issue description in plain text or Markdown'),
         priority: z.string().optional().describe('Priority name, e.g. Highest, High, Medium, Low, Lowest'),
         labels: z.array(z.string()).optional().describe('Array of labels to attach'),
         assigneeAccountId: z.string().optional().describe('Atlassian accountId of the assignee (use jira_search_users to find it)'),
-        parentKey: z.string().optional().describe('Parent issue or Epic key (e.g. CS-100) for subtasks or child stories'),
+        parentKey: z.string().optional().describe('Parent issue or Epic key (e.g. PROJ-100) for subtasks or child stories'),
         components: z.array(z.string()).optional().describe('Component names to assign'),
         additionalFields: z.record(z.string(), z.unknown()).optional().describe('Optional raw Jira custom fields object (e.g. {"customfield_10016": 3})'),
       },
@@ -364,7 +364,7 @@ export function createJiraMcpServer(dependencies = {}) {
       title: 'Update Jira Issue',
       description: 'Update fields on an existing Jira issue (summary, description, priority, labels, assignee, parent, components, or custom fields).',
       inputSchema: {
-        issueKey: z.string().min(1).describe('Jira issue key, e.g. CS-123'),
+        issueKey: z.string().min(1).describe('Jira issue key, e.g. PROJ-123'),
         summary: z.string().optional().describe('New summary / title'),
         description: z.string().optional().describe('New description (plain text or Markdown, converted to ADF)'),
         priority: z.string().optional().describe('New priority name, e.g. High, Medium, Low'),
@@ -405,7 +405,7 @@ export function createJiraMcpServer(dependencies = {}) {
       title: 'Transition Jira Issue Status',
       description: 'Move a Jira issue to another workflow status using either a transitionId OR a target status/transition name (e.g. "In Progress", "Done", "Ready for QA"). Optionally posts a comment.',
       inputSchema: {
-        issueKey: z.string().min(1).describe('Jira issue key, e.g. CS-123'),
+        issueKey: z.string().min(1).describe('Jira issue key, e.g. PROJ-123'),
         transitionId: z.string().optional().describe('Exact transition ID (from jira_get_transitions)'),
         statusName: z.string().optional().describe('Target status name or transition name (case-insensitive, e.g. "In Progress", "Done")'),
         comment: z.string().optional().describe('Optional comment to post with the transition'),
@@ -457,7 +457,7 @@ export function createJiraMcpServer(dependencies = {}) {
       title: 'Add Jira Comment',
       description: 'Add a comment to a Jira issue. Accepts plain text or basic Markdown (converted to ADF automatically).',
       inputSchema: {
-        issueKey: z.string().min(1).describe('Jira issue key, e.g. CS-123'),
+        issueKey: z.string().min(1).describe('Jira issue key, e.g. PROJ-123'),
         body: z.string().min(1).describe('Comment content in plain text or Markdown'),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -483,7 +483,7 @@ export function createJiraMcpServer(dependencies = {}) {
       title: 'Assign Jira Issue',
       description: 'Assign a Jira issue by accountId, by searching a user name/email, or unassign by passing unassign=true.',
       inputSchema: {
-        issueKey: z.string().min(1).describe('Jira issue key, e.g. CS-123'),
+        issueKey: z.string().min(1).describe('Jira issue key, e.g. PROJ-123'),
         accountId: z.string().optional().describe('Exact Atlassian accountId'),
         userQuery: z.string().optional().describe('User email or display name to resolve automatically if accountId is unknown'),
         unassign: z.boolean().default(false).describe('Set to true to unassign the issue'),
@@ -537,8 +537,8 @@ export function createJiraMcpServer(dependencies = {}) {
       title: 'Link Jira Issues',
       description: 'Create a relationship link between two Jira issues (e.g. "Relates", "Blocks", "Duplicate").',
       inputSchema: {
-        inwardIssueKey: z.string().min(1).describe('Inward issue key (e.g. CS-101)'),
-        outwardIssueKey: z.string().min(1).describe('Outward issue key (e.g. CS-102)'),
+        inwardIssueKey: z.string().min(1).describe('Inward issue key (e.g. PROJ-101)'),
+        outwardIssueKey: z.string().min(1).describe('Outward issue key (e.g. PROJ-102)'),
         linkType: z.string().default('Relates').describe('Issue link type name (e.g. Relates, Blocks, Duplicate, Cloners)'),
         comment: z.string().optional().describe('Optional comment to attach to the link'),
       },
@@ -570,7 +570,7 @@ export function createJiraMcpServer(dependencies = {}) {
       title: 'Log Work on Jira Issue',
       description: 'Log time spent (worklog) on a Jira issue (e.g. "2h 30m", "1d", "45m").',
       inputSchema: {
-        issueKey: z.string().min(1).describe('Jira issue key, e.g. CS-123'),
+        issueKey: z.string().min(1).describe('Jira issue key, e.g. PROJ-123'),
         timeSpent: z.string().min(1).describe('Jira duration string, e.g. "1h 30m", "45m", "1d"'),
         comment: z.string().optional().describe('Optional work description'),
         started: z.string().optional().describe('Optional ISO timestamp when work started (defaults to now)'),
@@ -597,7 +597,7 @@ export function createJiraMcpServer(dependencies = {}) {
       title: 'Export Jira Issue to Markdown File',
       description: 'Fetch a Jira issue and save it as a local Markdown file (with optional attachment downloads) in the configured tickets directory.',
       inputSchema: {
-        issueKey: z.string().min(1).describe('Jira issue key, e.g. CS-123'),
+        issueKey: z.string().min(1).describe('Jira issue key, e.g. PROJ-123'),
         outputDir: z.string().optional().describe('Optional output directory (defaults to configured OUTPUT_PATH)'),
         downloadAttachments: z.boolean().default(false).describe('Whether to download issue attachments locally'),
       },

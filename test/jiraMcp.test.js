@@ -68,26 +68,26 @@ describe('JiraClient action methods', () => {
     };
 
     try {
-      await client.updateIssue('cs-10', { summary: 'New Title', priority: 'High' }, { labels: [{ add: 'backend' }] });
-      await client.assignIssue('cs-10', 'acc-123');
-      await client.transitionIssue('cs-10', '31', { comment: 'Moving to QA' });
-      await client.linkIssues({ inwardIssueKey: 'cs-10', outwardIssueKey: 'cs-11', linkType: 'Blocks' });
+      await client.updateIssue('proj-10', { summary: 'New Title', priority: 'High' }, { labels: [{ add: 'backend' }] });
+      await client.assignIssue('proj-10', 'acc-123');
+      await client.transitionIssue('proj-10', '31', { comment: 'Moving to QA' });
+      await client.linkIssues({ inwardIssueKey: 'proj-10', outwardIssueKey: 'proj-11', linkType: 'Blocks' });
     } finally {
       globalThis.fetch = originalFetch;
     }
 
     assert.equal(requests.length, 4);
     assert.equal(requests[0].method, 'PUT');
-    assert.match(requests[0].url, /\/rest\/api\/3\/issue\/CS-10$/);
+    assert.match(requests[0].url, /\/rest\/api\/3\/issue\/PROJ-10$/);
     assert.equal(requests[0].body.fields.summary, 'New Title');
     assert.deepEqual(requests[0].body.update.labels, [{ add: 'backend' }]);
 
     assert.equal(requests[1].method, 'PUT');
-    assert.match(requests[1].url, /\/rest\/api\/3\/issue\/CS-10\/assignee$/);
+    assert.match(requests[1].url, /\/rest\/api\/3\/issue\/PROJ-10\/assignee$/);
     assert.deepEqual(requests[1].body, { accountId: 'acc-123' });
 
     assert.equal(requests[2].method, 'POST');
-    assert.match(requests[2].url, /\/rest\/api\/3\/issue\/CS-10\/transitions$/);
+    assert.match(requests[2].url, /\/rest\/api\/3\/issue\/PROJ-10\/transitions$/);
     assert.equal(requests[2].body.transition.id, '31');
     assert.equal(requests[2].body.update.comment[0].add.body.type, 'doc');
 
@@ -120,7 +120,7 @@ describe('Jira MCP Server protocol integration', () => {
         calls.push({ op: 'searchIssues', jql, maxResults });
         return [
           {
-            key: 'CS-101',
+            key: 'PROJ-101',
             fields: {
               summary: 'Test ticket',
               status: { name: 'In Progress' },
@@ -133,7 +133,7 @@ describe('Jira MCP Server protocol integration', () => {
       },
       async createIssue(params) {
         calls.push({ op: 'createIssue', params });
-        return { id: '10001', key: 'CS-200' };
+        return { id: '10001', key: 'PROJ-200' };
       },
       async getTransitions(key) {
         calls.push({ op: 'getTransitions', key });
@@ -187,20 +187,20 @@ describe('Jira MCP Server protocol integration', () => {
       const created = await client.callTool({
         name: 'jira_create_issue',
         arguments: {
-          projectKey: 'CS',
+          projectKey: 'PROJ',
           issueType: 'Story',
           summary: 'Expose Jira MCP',
           description: 'Installable on Cursor and AGY',
         },
       });
       const createdData = JSON.parse(created.content[0].text);
-      assert.equal(createdData.key, 'CS-200');
-      assert.equal(createdData.url, 'https://example.atlassian.net/browse/CS-200');
+      assert.equal(createdData.key, 'PROJ-200');
+      assert.equal(createdData.url, 'https://example.atlassian.net/browse/PROJ-200');
 
       // jira_transition_issue by statusName (resolves transition id automatically)
       const transitioned = await client.callTool({
         name: 'jira_transition_issue',
-        arguments: { issueKey: 'CS-200', statusName: 'Done', comment: 'Shipped!' },
+        arguments: { issueKey: 'PROJ-200', statusName: 'Done', comment: 'Shipped!' },
       });
       const transitionedData = JSON.parse(transitioned.content[0].text);
       assert.equal(transitionedData.transitionId, '31');
@@ -209,7 +209,7 @@ describe('Jira MCP Server protocol integration', () => {
       // jira_assign_issue by userQuery
       const assigned = await client.callTool({
         name: 'jira_assign_issue',
-        arguments: { issueKey: 'CS-200', userQuery: 'bob@example.com' },
+        arguments: { issueKey: 'PROJ-200', userQuery: 'bob@example.com' },
       });
       const assignedData = JSON.parse(assigned.content[0].text);
       assert.equal(assignedData.accountId, 'acc-bob');
@@ -217,21 +217,21 @@ describe('Jira MCP Server protocol integration', () => {
       // jira_add_comment
       const commented = await client.callTool({
         name: 'jira_add_comment',
-        arguments: { issueKey: 'CS-200', body: 'Verified on staging' },
+        arguments: { issueKey: 'PROJ-200', body: 'Verified on staging' },
       });
       assert.equal(JSON.parse(commented.content[0].text).commentId, '555');
 
       // jira_log_work
       const logged = await client.callTool({
         name: 'jira_log_work',
-        arguments: { issueKey: 'CS-200', timeSpent: '1h 30m', comment: 'MCP setup' },
+        arguments: { issueKey: 'PROJ-200', timeSpent: '1h 30m', comment: 'MCP setup' },
       });
       assert.equal(JSON.parse(logged.content[0].text).worklogId, 'wl-1');
 
       // Error handling returns structured MCP tool error instead of throwing
       const badTransition = await client.callTool({
         name: 'jira_transition_issue',
-        arguments: { issueKey: 'CS-200', statusName: 'NonExistentStatus' },
+        arguments: { issueKey: 'PROJ-200', statusName: 'NonExistentStatus' },
       });
       assert.equal(badTransition.isError, true);
       assert.match(badTransition.content[0].text, /No transition matching/);
