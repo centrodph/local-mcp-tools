@@ -55,9 +55,9 @@ export function createVoiceMcpServer(dependencies = {}) {
   server.registerTool(
     'speak',
     {
-      title: 'Speak Aloud (Spanish)',
+      title: 'Speak Aloud (Spanish Female Voice)',
       description:
-        'Speaks a message aloud on the local Mac using native macOS text-to-speech (`say`) with a Spanish voice by default (Paulina / Mónica). Always write concise, natural Spanish text for the user unless they asked for another language. Messages are queued automatically so consecutive calls do not overlap.',
+        'Speaks a message aloud on the local Mac using native macOS text-to-speech (`say`) with a Spanish female voice by default (Paulina / Mónica). Always write concise, natural Spanish text and omit `voice` to keep the Spanish female voice unless the user explicitly asks for another voice or language. Messages are queued automatically so consecutive calls do not overlap.',
       inputSchema: {
         text: z
           .string()
@@ -66,7 +66,7 @@ export function createVoiceMcpServer(dependencies = {}) {
         voice: z
           .string()
           .optional()
-          .describe(`Optional macOS voice name (defaults to Spanish voice "${DEFAULT_SPANISH_VOICE}", or use list_voices).`),
+          .describe(`Optional macOS voice name. Omit to keep the default Spanish female voice ("${DEFAULT_SPANISH_VOICE}") unless the user explicitly asks for another voice.`),
         rate: z
           .number()
           .min(80)
@@ -153,9 +153,9 @@ export function createVoiceMcpServer(dependencies = {}) {
   server.registerTool(
     'notify',
     {
-      title: 'Play Sound + Speak (Spanish)',
+      title: 'Play Sound + Speak (Spanish Female Voice)',
       description:
-        'Plays a short macOS attention sound followed immediately by speaking a message aloud in Spanish. Ideal for alerting the user when a task completes, needs input, or hits an error.',
+        'Plays a short macOS attention sound followed immediately by speaking a message aloud using a Spanish female voice by default (Paulina / Mónica). Always write Spanish text and omit `voice` unless the user explicitly asks for another voice or language.',
       inputSchema: {
         text: z
           .string()
@@ -168,7 +168,7 @@ export function createVoiceMcpServer(dependencies = {}) {
         voice: z
           .string()
           .optional()
-          .describe(`Optional macOS voice name (defaults to Spanish voice "${DEFAULT_SPANISH_VOICE}").`),
+          .describe(`Optional macOS voice name. Omit to keep the default Spanish female voice ("${DEFAULT_SPANISH_VOICE}") unless the user explicitly asks for another voice.`),
         rate: z
           .number()
           .min(80)

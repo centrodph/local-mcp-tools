@@ -10,7 +10,17 @@ export const DEFAULT_SPANISH_VOICE = 'Paulina';
 export const DEFAULT_ALARM_SOUND = 'Glass';
 export const DEFAULT_NOTIFY_SOUND = 'Ping';
 
-const PREFERRED_SPANISH_VOICES = ['Paulina', 'Mónica', 'Monica', 'Eddy (Spanish (Mexico))', 'Eddy (Spanish (Spain))'];
+const PREFERRED_SPANISH_VOICES = [
+  'Paulina',
+  'Mónica',
+  'Monica',
+  'Flo (Spanish (Mexico))',
+  'Flo (Spanish (Spain))',
+  'Sandy (Spanish (Mexico))',
+  'Sandy (Spanish (Spain))',
+  'Shelley (Spanish (Mexico))',
+  'Shelley (Spanish (Spain))',
+];
 
 /**
  * Parses the output of `say -v '?'` into structured voice entries.
