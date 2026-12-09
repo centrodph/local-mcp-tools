@@ -363,7 +363,7 @@ describe('Installer Snyk MCP support', () => {
     assert.deepEqual(resolveServerDefinitions('snyk').map((s) => s.defaultName), ['tool-snyk']);
     assert.deepEqual(
       resolveServerDefinitions('all').map((s) => s.defaultName),
-      ['tool-jira', 'tool-bitbucket', 'tool-snyk'],
+      ['tool-jira', 'tool-bitbucket', 'tool-snyk', 'tool-voice'],
     );
 
     const existing = {

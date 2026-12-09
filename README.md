@@ -1,8 +1,8 @@
-# Engineering Hub — Jira, Bitbucket & Snyk Toolkit + MCP Suite
+# Engineering Hub — Jira, Bitbucket, Snyk & Voice Toolkit + MCP Suite
 
-A Node.js CLI, Web Dashboard, and **Model Context Protocol (MCP)** suite for **Jira Cloud**, **Bitbucket Cloud**, and **Snyk Cloud**.
+A Node.js CLI, Web Dashboard, and **Model Context Protocol (MCP)** suite for **Jira Cloud**, **Bitbucket Cloud**, **Snyk Cloud**, and **Native macOS Voice & Alarms**.
 
-Export Jira tickets to clean GitHub-Flavored Markdown, monitor Bitbucket pull requests, developer activity, team performance reports, and `release/vX.X.X` cuts, and expose Jira, Bitbucket, and Snyk actions directly to AI agents in **Cursor** and **Antigravity (AGY)**.
+Export Jira tickets to clean GitHub-Flavored Markdown, monitor Bitbucket pull requests, developer activity, team performance reports, and `release/vX.X.X` cuts, and expose Jira, Bitbucket, Snyk, and Spanish voice/alarm actions directly to AI agents in **Cursor**, **Antigravity (AGY)**, **GitHub Copilot CLI**, **Claude Code**, and **Claude Desktop**.
 
 ---
 
@@ -24,11 +24,12 @@ Export Jira tickets to clean GitHub-Flavored Markdown, monitor Bitbucket pull re
 - **Release Tracker (`/releases`)**:
   - Tracks branches following the `release/vX.X.X` convention across watched repositories.
   - Displays the **last 2 minor versions** per repository with the **creation (cut) date** and **last update date** (including patch branches), in both summary table and per-repo card views, with one-click **Copy for Teams** (list or compact table format).
-- **MCP Servers for Cursor & Antigravity (AGY)**:
+- **MCP Servers for Cursor, Antigravity (AGY), GitHub Copilot CLI, Claude Code & Claude Desktop**:
   - **`tool-jira`** (16 read & write Jira Cloud tools)
   - **`tool-bitbucket`** (18 read & write Bitbucket Cloud tools)
   - **`tool-snyk`** (11 read-only Snyk Cloud org/target/project/issue tools)
-  - Supports both **Stdio** (zero background daemon required) and **Streamable HTTP** (`/mcp`, `/mcp/bitbucket`, `/mcp/snyk`).
+  - **`tool-voice`** (6 native macOS Spanish voice & alarm tools using `say` and `afplay`)
+  - Supports both **Stdio** (zero background daemon required) and **Streamable HTTP** (`/mcp`, `/mcp/bitbucket`, `/mcp/snyk`, `/mcp/voice`).
 
 ---
 
@@ -38,6 +39,7 @@ Export Jira tickets to clean GitHub-Flavored Markdown, monitor Bitbucket pull re
 - Node.js 18+
 - Atlassian API token(s) for Jira Cloud and/or Bitbucket Cloud
 - Optional: Snyk API token (`https://app.snyk.io/account`)
+- Optional: macOS (`say` and `afplay` built-in) for `tool-voice`
 
 ### 2. Install Dependencies
 ```bash
@@ -75,6 +77,11 @@ BITBUCKET_USERS=jane.doe@example.com,john.smith@example.com
 # Snyk Cloud MCP (tool-snyk)
 SNYK_TOKEN=your-snyk-api-token
 SNYK_CFG_ORG=your-snyk-org-slug
+
+# Voice & Alarm MCP (tool-voice, native macOS `say` + `afplay`)
+VOICE_DEFAULT_VOICE=Paulina
+# VOICE_DEFAULT_RATE=190
+VOICE_DEFAULT_SOUND=Glass
 ```
 
 > **How to get an Atlassian API Token:**
@@ -151,9 +158,9 @@ Options:
 
 ---
 
-## 🤖 Jira, Bitbucket & Snyk MCP Servers (Cursor & Antigravity / AGY)
+## 🤖 MCP Servers (Cursor, Antigravity / AGY, Copilot CLI, Claude Code & Claude Desktop)
 
-This repository exposes **Model Context Protocol (MCP)** servers for **Jira Cloud** (`tool-jira`), **Bitbucket Cloud** (`tool-bitbucket`), and **Snyk Cloud** (`tool-snyk`) so AI agents in **Cursor** and **Antigravity (AGY)** can read and execute actions directly using your local `.env` credentials.
+This repository exposes **Model Context Protocol (MCP)** servers for **Jira Cloud** (`tool-jira`), **Bitbucket Cloud** (`tool-bitbucket`), **Snyk Cloud** (`tool-snyk`), and **Native macOS Voice & Alarms** (`tool-voice`) so AI agents across **Cursor**, **Antigravity (AGY)**, **GitHub Copilot CLI**, **Claude Code**, and **Claude Desktop** can read, execute actions, and speak/alert in Spanish directly from your machine.
 
 ### Available Jira MCP Tools (`tool-jira`)
 - **Read / Discovery**: `jira_whoami`, `jira_get_issue`, `jira_search_issues`, `jira_list_projects`, `jira_get_project_issue_types`, `jira_search_users`, `jira_get_transitions`, `jira_get_comments`
@@ -170,55 +177,83 @@ This repository exposes **Model Context Protocol (MCP)** servers for **Jira Clou
 
 > Note: Requires `SNYK_TOKEN` (and optionally `SNYK_CFG_ORG` or `SNYK_ORG`) in `.env` or your environment.
 
+### Available Voice & Alarm MCP Tools (`tool-voice`, macOS native)
+- **Speech & Alerts**: `speak`, `play_alarm`, `notify`, `stop_audio`
+- **Discovery**: `list_voices`, `list_sounds`
+
+> Note: Uses macOS built-in `say` (Spanish voice `Paulina` / `Mónica` by default) and `afplay` (`/System/Library/Sounds/*.aiff` or custom local audio files) with an internal FIFO playback queue so consecutive calls never overlap. No API keys required.
+
 ### One-Command Installation (Recommended — Stdio)
-Install into both **Cursor** (`~/.cursor/mcp.json`) and **Antigravity / AGY** (`~/.gemini/config/mcp_config.json`), preserving any existing MCP servers:
+Install into **Cursor** (`~/.cursor/mcp.json`), **Antigravity / AGY** (`~/.gemini/config/mcp_config.json`), **GitHub Copilot CLI** (`~/.copilot/mcp-config.json`), **Claude Code CLI** (`~/.claude.json`), and **Claude Desktop** (`~/Library/Application Support/Claude/claude_desktop_config.json`), preserving any existing MCP servers:
 
 ```bash
 # Preview changes without writing files
 node scripts/install-mcp.js --all --server all --dry-run
 
-# Install Jira, Bitbucket, and Snyk MCP servers on Cursor and AGY
+# Install all MCP servers (Jira, Bitbucket, Snyk, Voice) on all global clients
 npm run mcp:install
 
-# Install a single MCP server (on both Cursor and AGY)
+# Install a single MCP server across all global clients
 npm run mcp:install:jira
 npm run mcp:install:bitbucket
 npm run mcp:install:snyk
+npm run mcp:install:voice
 
-# Or target a specific client
+# Or target a specific client (installs all servers on that client)
 npm run mcp:install:cursor
 npm run mcp:install:agy
+npm run mcp:install:copilot
+npm run mcp:install:claude          # Claude Code + Claude Desktop
+npm run mcp:install:claude-code
+npm run mcp:install:claude-desktop
 
-# Uninstall all
+# Combine any client + server flag directly
+node scripts/install-mcp.js --copilot --claude --server voice
+
+# Uninstall all from all global clients
 npm run mcp:uninstall
 ```
 
-> By default, the installer registers stdio servers (`tool-jira`, `tool-bitbucket`, `tool-snyk`) pointing to `src/mcpServer.js`, `src/bitbucketMcpServer.js`, and `src/snykMcpServer.js`, which load credentials from this repository's local `.env` (keeping secrets out of global config files). Pass `--embed-env` if you want to embed the env vars directly into the MCP JSON file.
+> By default, the installer registers stdio servers (`tool-jira`, `tool-bitbucket`, `tool-snyk`, `tool-voice`) pointing to `src/mcpServer.js`, `src/bitbucketMcpServer.js`, `src/snykMcpServer.js`, and `src/voiceMcpServer.js`, which load credentials from this repository's local `.env` (keeping secrets out of global config files). Pass `--embed-env` if you want to embed the env vars directly into the MCP JSON file.
 
 ### Manual Configuration
 
-#### Cursor (`~/.cursor/mcp.json`) & Antigravity / AGY (`~/.gemini/config/mcp_config.json`)
+#### Cursor (`~/.cursor/mcp.json`), Antigravity (`~/.gemini/config/mcp_config.json`) & Claude Desktop (`claude_desktop_config.json`)
 ```json
 {
   "mcpServers": {
     "tool-jira": {
       "command": "node",
-      "args": ["/absolute/path/to/toolJira/src/mcpServer.js"]
+      "args": ["/absolute/path/to/local-mcp-tools/src/mcpServer.js"]
     },
     "tool-bitbucket": {
       "command": "node",
-      "args": ["/absolute/path/to/toolJira/src/bitbucketMcpServer.js"]
+      "args": ["/absolute/path/to/local-mcp-tools/src/bitbucketMcpServer.js"]
     },
     "tool-snyk": {
       "command": "node",
-      "args": ["/absolute/path/to/toolJira/src/snykMcpServer.js"]
+      "args": ["/absolute/path/to/local-mcp-tools/src/snykMcpServer.js"]
+    },
+    "tool-voice": {
+      "command": "node",
+      "args": ["/absolute/path/to/local-mcp-tools/src/voiceMcpServer.js"]
     }
   }
 }
 ```
 
+#### GitHub Copilot CLI (`~/.copilot/mcp-config.json`) & Claude Code CLI (`~/.claude.json`)
+You can also register `tool-voice` (or any other server) using the official CLIs directly:
+```bash
+# GitHub Copilot CLI
+copilot mcp add tool-voice -- node /absolute/path/to/local-mcp-tools/src/voiceMcpServer.js
+
+# Claude Code CLI (global user scope)
+claude mcp add --scope user --transport stdio tool-voice -- node /absolute/path/to/local-mcp-tools/src/voiceMcpServer.js
+```
+
 #### Optional: Streamable HTTP Transport
-When running `npm run server`, the server also exposes stateless Streamable HTTP MCP endpoints at `http://localhost:3099/mcp` (Jira), `http://localhost:3099/mcp/bitbucket` (Bitbucket), and `http://localhost:3099/mcp/snyk` (Snyk):
+When running `npm run server`, the server also exposes stateless Streamable HTTP MCP endpoints at `http://localhost:3099/mcp` (Jira), `http://localhost:3099/mcp/bitbucket` (Bitbucket), `http://localhost:3099/mcp/snyk` (Snyk), and `http://localhost:3099/mcp/voice` (Voice):
 ```bash
 node scripts/install-mcp.js --all --server all --transport http
 ```
@@ -238,4 +273,4 @@ node scripts/install-mcp.js --all --server all --transport http
 ```bash
 npm test
 ```
-Runs unit and protocol integration tests validating ADF conversion, Jira formatting, Bitbucket PR/Activity/Release dashboards, Team Reports, and the Jira/Bitbucket/Snyk MCP servers and installer.
+Runs unit and protocol integration tests validating ADF conversion, Jira formatting, Bitbucket PR/Activity/Release dashboards, Team Reports, and the Jira/Bitbucket/Snyk/Voice MCP servers and installer.

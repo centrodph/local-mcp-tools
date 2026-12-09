@@ -269,18 +269,21 @@ describe('MCP Installer for Cursor & AGY', () => {
     assert.equal(afterRemove.mcpServers['tool-jira'], undefined);
   });
 
-  test('builds HTTP entry and resolves Cursor and AGY config paths', () => {
+  test('builds HTTP entry and resolves all global client config paths', () => {
     assert.deepEqual(buildHttpServerEntry({ url: 'http://localhost:3099/mcp' }), {
       url: 'http://localhost:3099/mcp',
     });
 
     const flags = parseArgs(['--all']);
-    const targets = resolveTargets({ ...flags, homeDir: '/Users/dev' });
+    const targets = resolveTargets({ ...flags, homeDir: '/Users/dev', platform: 'darwin' });
     assert.deepEqual(
       targets.map((t) => t.path),
       [
         '/Users/dev/.cursor/mcp.json',
         '/Users/dev/.gemini/config/mcp_config.json',
+        '/Users/dev/.copilot/mcp-config.json',
+        '/Users/dev/.claude.json',
+        '/Users/dev/Library/Application Support/Claude/claude_desktop_config.json',
       ],
     );
   });

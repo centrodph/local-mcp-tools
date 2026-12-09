@@ -286,7 +286,7 @@ describe('Bitbucket MCP Server protocol integration', () => {
 describe('Installer Bitbucket MCP support', () => {
   test('resolves bitbucket and all server definitions and preserves existing MCP entries', () => {
     assert.deepEqual(resolveServerDefinitions('bitbucket').map((s) => s.defaultName), ['tool-bitbucket']);
-    assert.deepEqual(resolveServerDefinitions('all').map((s) => s.defaultName), ['tool-jira', 'tool-bitbucket', 'tool-snyk']);
+    assert.deepEqual(resolveServerDefinitions('all').map((s) => s.defaultName), ['tool-jira', 'tool-bitbucket', 'tool-snyk', 'tool-voice']);
 
     const existing = {
       mcpServers: {

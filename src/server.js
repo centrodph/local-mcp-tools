@@ -11,6 +11,7 @@ import { registerReportRoutes } from './reportRoutes.js';
 import { registerJiraMcpHttpRoute } from './mcp/jiraMcp.js';
 import { registerBitbucketMcpHttpRoute } from './mcp/bitbucketMcp.js';
 import { registerSnykMcpHttpRoute } from './mcp/snykMcp.js';
+import { registerVoiceMcpHttpRoute } from './mcp/voiceMcp.js';
 
 const app = express();
 const config = getConfig();
@@ -25,6 +26,7 @@ registerReportRoutes(app);
 registerJiraMcpHttpRoute(app, { jiraClient: client, config });
 registerBitbucketMcpHttpRoute(app);
 registerSnykMcpHttpRoute(app);
+registerVoiceMcpHttpRoute(app);
 
 // Serve static tickets folder (for attachments and direct access)
 app.use('/tickets', express.static(config.outputDir));
@@ -819,7 +821,9 @@ app.listen(PORT, () => {
   console.log(`👉 Repository status: http://localhost:${PORT}/repositories`);
   console.log(`👉 Release tracker: http://localhost:${PORT}/releases`);
   console.log(`👉 Jira MCP (Streamable HTTP): http://localhost:${PORT}/mcp`);
-  console.log(`👉 Bitbucket MCP (Streamable HTTP): http://localhost:${PORT}/mcp/bitbucket\n`);
+  console.log(`👉 Bitbucket MCP (Streamable HTTP): http://localhost:${PORT}/mcp/bitbucket`);
+  console.log(`👉 Snyk MCP (Streamable HTTP): http://localhost:${PORT}/mcp/snyk`);
+  console.log(`👉 Voice MCP (Streamable HTTP): http://localhost:${PORT}/mcp/voice\n`);
 }).on('error', (error) => {
   if (error.code === 'EADDRINUSE') {
     console.error(`Port ${PORT} is already in use. Stop the other process or choose a different PORT.`);

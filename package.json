@@ -8,7 +8,8 @@
     "jira-to-md": "./src/index.js",
     "jira-mcp": "./src/mcpServer.js",
     "bitbucket-mcp": "./src/bitbucketMcpServer.js",
-    "snyk-mcp": "./src/snykMcpServer.js"
+    "snyk-mcp": "./src/snykMcpServer.js",
+    "voice-mcp": "./src/voiceMcpServer.js"
   },
   "scripts": {
     "start": "node src/index.js",
@@ -18,12 +19,18 @@
     "mcp": "node src/mcpServer.js",
     "mcp:bitbucket": "node src/bitbucketMcpServer.js",
     "mcp:snyk": "node src/snykMcpServer.js",
+    "mcp:voice": "node src/voiceMcpServer.js",
     "mcp:install": "node scripts/install-mcp.js --all --server all",
     "mcp:install:jira": "node scripts/install-mcp.js --all --server jira",
     "mcp:install:bitbucket": "node scripts/install-mcp.js --all --server bitbucket",
     "mcp:install:snyk": "node scripts/install-mcp.js --all --server snyk",
+    "mcp:install:voice": "node scripts/install-mcp.js --all --server voice",
     "mcp:install:cursor": "node scripts/install-mcp.js --cursor --server all",
     "mcp:install:agy": "node scripts/install-mcp.js --agy --server all",
+    "mcp:install:copilot": "node scripts/install-mcp.js --copilot --server all",
+    "mcp:install:claude": "node scripts/install-mcp.js --claude --server all",
+    "mcp:install:claude-code": "node scripts/install-mcp.js --claude-code --server all",
+    "mcp:install:claude-desktop": "node scripts/install-mcp.js --claude-desktop --server all",
     "mcp:uninstall": "node scripts/install-mcp.js --all --server all --uninstall",
     "test": "node --test"
   },
