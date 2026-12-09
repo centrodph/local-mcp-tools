@@ -1,7 +1,11 @@
 {
-  "name": "jira-to-markdown",
+  "name": "local-mcp-tools",
   "version": "1.0.0",
-  "description": "A Node.js tool to fetch Jira tickets and save them in clean Markdown format with metadata, comments, subtasks, and attachments.",
+  "description": "Local MCP servers, CLI, and Web dashboards for Jira Cloud, Bitbucket Cloud, Snyk Cloud, and macOS Voice & Alarms.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/centrodph/local-mcp-tools.git"
+  },
   "type": "module",
   "main": "src/index.js",
   "bin": {

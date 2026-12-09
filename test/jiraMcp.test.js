@@ -251,12 +251,12 @@ describe('MCP Installer for Cursor & AGY', () => {
     };
 
     const stdioEntry = buildStdioServerEntry({
-      projectRoot: '/workspace/toolJira',
+      projectRoot: '/workspace/local-mcp-tools',
       nodePath: '/usr/local/bin/node',
     });
     assert.deepEqual(stdioEntry, {
       command: '/usr/local/bin/node',
-      args: ['/workspace/toolJira/src/mcpServer.js'],
+      args: ['/workspace/local-mcp-tools/src/mcpServer.js'],
     });
 
     const merged = mergeMcpConfig(existing, 'tool-jira', stdioEntry);

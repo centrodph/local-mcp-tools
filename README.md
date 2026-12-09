@@ -1,4 +1,4 @@
-# Engineering Hub — Jira, Bitbucket, Snyk & Voice Toolkit + MCP Suite
+# local-mcp-tools — Jira, Bitbucket, Snyk & Voice Toolkit + MCP Suite
 
 A Node.js CLI, Web Dashboard, and **Model Context Protocol (MCP)** suite for **Jira Cloud**, **Bitbucket Cloud**, **Snyk Cloud**, and **Native macOS Voice & Alarms**.
 
