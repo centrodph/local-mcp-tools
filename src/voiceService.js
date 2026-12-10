@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { spawn, execFile } from 'child_process';
 import { promisify } from 'util';
@@ -9,6 +10,7 @@ export const SYSTEM_SOUNDS_DIR = '/System/Library/Sounds';
 export const DEFAULT_SPANISH_VOICE = 'Paulina';
 export const DEFAULT_ALARM_SOUND = 'Glass';
 export const DEFAULT_NOTIFY_SOUND = 'Ping';
+export const DEFAULT_LOCK_PATH = path.join(os.tmpdir(), 'tool-voice-mcp.lock');
 
 const PREFERRED_SPANISH_VOICES = [
   'Paulina',
@@ -138,9 +140,21 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    // EPERM means the process exists but belongs to another user; ESRCH means it does not exist.
+    return err?.code === 'EPERM';
+  }
+}
+
 /**
  * Native macOS voice and alarm playback service using `say` and `afplay`.
- * Uses an internal FIFO queue so concurrent or back-to-back calls do not talk over each other.
+ * Uses an internal FIFO queue plus a cross-process atomic lock so concurrent calls
+ * from one or multiple MCP server processes never talk over each other.
  */
 export class VoiceService {
   /**
@@ -150,6 +164,10 @@ export class VoiceService {
    *   defaultSound?: string,
    *   platform?: string,
    *   soundsDir?: string,
+   *   useCrossProcessLock?: boolean,
+   *   lockPath?: string,
+   *   lockPollMs?: number,
+   *   lockStaleMs?: number,
    *   spawnFn?: typeof defaultSpawnCommand,
    *   execFileFn?: typeof defaultExecFile,
    *   sleepFn?: typeof sleep,
@@ -162,9 +180,18 @@ export class VoiceService {
     const envRate = Number(options.defaultRate ?? process.env.VOICE_DEFAULT_RATE);
     this.defaultRate = Number.isFinite(envRate) && envRate >= 80 && envRate <= 400 ? Math.round(envRate) : undefined;
     this.defaultSound = (options.defaultSound || process.env.VOICE_DEFAULT_SOUND || DEFAULT_ALARM_SOUND).trim();
+    this.useCrossProcessLock = options.useCrossProcessLock !== false;
+    this.lockPath = options.lockPath || process.env.VOICE_LOCK_PATH || DEFAULT_LOCK_PATH;
+    this.lockPollMs = Number.isFinite(Number(options.lockPollMs)) ? Math.max(10, Number(options.lockPollMs)) : 100;
+    this.lockStaleMs = Number.isFinite(Number(options.lockStaleMs)) ? Math.max(500, Number(options.lockStaleMs)) : 120_000;
     this.spawnFn = options.spawnFn || defaultSpawnCommand;
     this.execFileFn = options.execFileFn || defaultExecFile;
     this.sleepFn = options.sleepFn || sleep;
+
+    this._ownerId = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    this._lockHeartbeat = null;
+    this._holdingLock = false;
+    this._exitHandlerRegistered = false;
 
     this._queue = [];
     this._running = false;
@@ -322,6 +349,122 @@ export class VoiceService {
     return promise;
   }
 
+  _ownerFilePath() {
+    return path.join(this.lockPath, 'owner.json');
+  }
+
+  _writeLockOwner() {
+    const now = Date.now();
+    const payload = JSON.stringify({
+      pid: process.pid,
+      ownerId: this._ownerId,
+      acquiredAt: now,
+      heartbeatAt: now,
+    });
+    fs.writeFileSync(this._ownerFilePath(), payload, 'utf8');
+  }
+
+  _isLockStale() {
+    try {
+      const ownerPath = this._ownerFilePath();
+      if (fs.existsSync(ownerPath)) {
+        const raw = fs.readFileSync(ownerPath, 'utf8');
+        const owner = JSON.parse(raw);
+        if (owner.pid && owner.pid !== process.pid && !isProcessAlive(owner.pid)) {
+          return true;
+        }
+        const lastSeen = Number(owner.heartbeatAt || owner.acquiredAt || 0);
+        if (lastSeen > 0 && Date.now() - lastSeen > this.lockStaleMs) {
+          return true;
+        }
+        return false;
+      }
+
+      // Directory exists without owner.json (race window during creation or crash)
+      const stat = fs.statSync(this.lockPath);
+      return Date.now() - stat.mtimeMs > Math.min(this.lockStaleMs, 3000);
+    } catch {
+      return false;
+    }
+  }
+
+  _registerExitCleanup() {
+    if (this._exitHandlerRegistered) return;
+    this._exitHandlerRegistered = true;
+    process.once('exit', () => {
+      this._releaseCrossProcessLock();
+    });
+  }
+
+  async _acquireCrossProcessLock(generation) {
+    if (!this.useCrossProcessLock) return true;
+
+    while (generation === this._cancelledGeneration) {
+      try {
+        fs.mkdirSync(this.lockPath);
+        try {
+          this._writeLockOwner();
+        } catch {
+          // Best-effort metadata write
+        }
+        this._holdingLock = true;
+        this._registerExitCleanup();
+        this._lockHeartbeat = setInterval(() => {
+          if (!this._holdingLock) return;
+          try {
+            this._writeLockOwner();
+          } catch {
+            // Ignore transient heartbeat errors
+          }
+        }, 1000);
+        if (typeof this._lockHeartbeat.unref === 'function') {
+          this._lockHeartbeat.unref();
+        }
+        return true;
+      } catch (err) {
+        if (err?.code !== 'EEXIST') {
+          // Unexpected filesystem error: proceed without blocking audio permanently
+          return true;
+        }
+
+        if (this._isLockStale()) {
+          try {
+            fs.rmSync(this.lockPath, { recursive: true, force: true });
+          } catch {
+            // Another contender may have cleaned it up first
+          }
+          continue;
+        }
+
+        await this.sleepFn(this.lockPollMs);
+      }
+    }
+
+    return false;
+  }
+
+  _releaseCrossProcessLock() {
+    if (this._lockHeartbeat) {
+      clearInterval(this._lockHeartbeat);
+      this._lockHeartbeat = null;
+    }
+    if (!this._holdingLock) return;
+    this._holdingLock = false;
+
+    try {
+      const ownerPath = this._ownerFilePath();
+      if (fs.existsSync(ownerPath)) {
+        const owner = JSON.parse(fs.readFileSync(ownerPath, 'utf8'));
+        if (owner.ownerId && owner.ownerId !== this._ownerId) {
+          return;
+        }
+      }
+      fs.rmSync(this.lockPath, { recursive: true, force: true });
+    } catch {
+      // Lock already removed
+    }
+  }
+
   async _drainQueue() {
     if (this._running) return;
     this._running = true;
@@ -333,11 +476,21 @@ export class VoiceService {
           item.resolve({ cancelled: true });
           continue;
         }
+
+        const acquired = await this._acquireCrossProcessLock(item.generation);
+        if (!acquired || item.generation !== this._cancelledGeneration) {
+          this._releaseCrossProcessLock();
+          item.resolve({ cancelled: true });
+          continue;
+        }
+
         try {
           const result = await item.taskFn(item.generation);
           item.resolve(result);
         } catch (error) {
           item.reject(error);
+        } finally {
+          this._releaseCrossProcessLock();
         }
       }
     } finally {

@@ -156,6 +156,95 @@ describe('VoiceService playback & queue', () => {
     const service = new VoiceService({ platform: 'linux' });
     await assert.rejects(() => service.speak({ text: 'Hola' }), /Native macOS audio requires darwin/);
   });
+
+  test('serializes playback across independent VoiceService instances via cross-process lock', async () => {
+    const lockRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-mcp-lock-test-'));
+    const lockPath = path.join(lockRoot, 'audio.lock');
+    const timeline = [];
+    const activeChildren = {};
+
+    const makeSpawn = (label) => (command, args) => {
+      const child = new EventEmitter();
+      child.kill = () => queueMicrotask(() => child.emit('close', null, 'SIGTERM'));
+      timeline.push(`start:${label}:${args[args.length - 1]}`);
+      activeChildren[label] = child;
+      return child;
+    };
+
+    const serviceA = new VoiceService({
+      platform: 'darwin',
+      lockPath,
+      lockPollMs: 15,
+      spawnFn: makeSpawn('A'),
+      execFileFn: async () => ({ stdout: SAMPLE_SAY_VOICES }),
+    });
+    const serviceB = new VoiceService({
+      platform: 'darwin',
+      lockPath,
+      lockPollMs: 15,
+      spawnFn: makeSpawn('B'),
+      execFileFn: async () => ({ stdout: SAMPLE_SAY_VOICES }),
+    });
+
+    try {
+      const pA = serviceA.speak({ text: 'Mensaje A', wait: true });
+      // Wait for A to acquire lock and start
+      await new Promise((r) => setTimeout(r, 30));
+      assert.deepEqual(timeline, ['start:A:Mensaje A']);
+
+      // Start B while A is still speaking — B must wait for the lock
+      const pB = serviceB.speak({ text: 'Mensaje B', wait: true });
+      await new Promise((r) => setTimeout(r, 50));
+      assert.deepEqual(timeline, ['start:A:Mensaje A']);
+      assert.equal(activeChildren.B, undefined);
+
+      // Finish A -> B should automatically acquire lock and start
+      timeline.push('end:A');
+      activeChildren.A.emit('close', 0, null);
+      await pA;
+
+      await new Promise((r) => setTimeout(r, 50));
+      assert.deepEqual(timeline, ['start:A:Mensaje A', 'end:A', 'start:B:Mensaje B']);
+
+      timeline.push('end:B');
+      activeChildren.B.emit('close', 0, null);
+      await pB;
+
+      assert.equal(fs.existsSync(lockPath), false);
+    } finally {
+      fs.rmSync(lockRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('recovers automatically from a stale cross-process lock left by a dead PID', async () => {
+    const lockRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-mcp-stale-test-'));
+    const lockPath = path.join(lockRoot, 'audio.lock');
+    fs.mkdirSync(lockPath);
+    fs.writeFileSync(
+      path.join(lockPath, 'owner.json'),
+      JSON.stringify({ pid: 99999999, ownerId: 'dead-owner', acquiredAt: Date.now(), heartbeatAt: Date.now() }),
+      'utf8',
+    );
+
+    const calls = [];
+    const { spawnFn } = createFakeSpawn(calls);
+    const service = new VoiceService({
+      platform: 'darwin',
+      lockPath,
+      lockPollMs: 15,
+      spawnFn,
+      execFileFn: async () => ({ stdout: SAMPLE_SAY_VOICES }),
+    });
+
+    try {
+      const res = await service.speak({ text: 'Recuperado', wait: true });
+      assert.equal(res.status, 'completed');
+      assert.equal(calls.length, 1);
+      assert.equal(fs.existsSync(lockPath), false);
+    } finally {
+      fs.rmSync(lockRoot, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('Voice MCP server over InMemoryTransport', () => {

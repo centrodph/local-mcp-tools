@@ -55,14 +55,14 @@ export function createVoiceMcpServer(dependencies = {}) {
   server.registerTool(
     'speak',
     {
-      title: 'Speak Aloud (Spanish Female Voice)',
+      title: 'Speak Aloud (Spanish Only — Female Voice)',
       description:
-        'Speaks a message aloud on the local Mac using native macOS text-to-speech (`say`) with a Spanish female voice by default (Paulina / Mónica). Always write concise, natural Spanish text and omit `voice` to keep the Spanish female voice unless the user explicitly asks for another voice or language. Messages are queued automatically so consecutive calls do not overlap.',
+        'Speaks a message aloud on the local Mac using native macOS text-to-speech (`say`) with a Spanish female voice (Paulina / Mónica). ALWAYS write the message in Spanish (español) and omit `voice` to keep the Spanish female voice. Do not switch to English or another voice unless the user explicitly asks for it. Messages are serialized across all processes so two messages never overlap.',
       inputSchema: {
         text: z
           .string()
           .min(1)
-          .describe('The text to speak aloud (in Spanish by default). Keep it concise and natural to hear.'),
+          .describe('The text to speak aloud. MUST be in natural, concise Spanish (español).'),
         voice: z
           .string()
           .optional()
@@ -153,14 +153,14 @@ export function createVoiceMcpServer(dependencies = {}) {
   server.registerTool(
     'notify',
     {
-      title: 'Play Sound + Speak (Spanish Female Voice)',
+      title: 'Play Sound + Speak (Spanish Only — Female Voice)',
       description:
-        'Plays a short macOS attention sound followed immediately by speaking a message aloud using a Spanish female voice by default (Paulina / Mónica). Always write Spanish text and omit `voice` unless the user explicitly asks for another voice or language.',
+        'Plays a short macOS attention sound followed immediately by speaking a message aloud using a Spanish female voice (Paulina / Mónica). ALWAYS write the message in Spanish (español) and omit `voice` unless the user explicitly asks for another language or voice. Serialized across processes so notifications never overlap.',
       inputSchema: {
         text: z
           .string()
           .min(1)
-          .describe('The spoken notification message (in Spanish by default).'),
+          .describe('The spoken notification message. MUST be in natural, concise Spanish (español).'),
         sound: z
           .string()
           .optional()
