@@ -5,3 +5,6 @@ node_modules/
 # Generated tickets, attachments & team reports (may contain private Jira/Bitbucket data)
 tickets/
 reports/
+
+# Compiled native macOS app bundles
+dist/

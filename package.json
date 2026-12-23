@@ -13,7 +13,8 @@
     "jira-mcp": "./src/mcpServer.js",
     "bitbucket-mcp": "./src/bitbucketMcpServer.js",
     "snyk-mcp": "./src/snykMcpServer.js",
-    "voice-mcp": "./src/voiceMcpServer.js"
+    "voice-mcp": "./src/voiceMcpServer.js",
+    "inbox-mcp": "./src/inboxMcpServer.js"
   },
   "scripts": {
     "start": "node src/index.js",
@@ -24,11 +25,16 @@
     "mcp:bitbucket": "node src/bitbucketMcpServer.js",
     "mcp:snyk": "node src/snykMcpServer.js",
     "mcp:voice": "node src/voiceMcpServer.js",
+    "mcp:inbox": "node src/inboxMcpServer.js",
+    "inbox:daemon": "node src/inboxDaemon.js",
+    "inbox:build-app": "bash scripts/build-inbox-app.sh",
+    "inbox:open": "open dist/AgentInbox.app",
     "mcp:install": "node scripts/install-mcp.js --all --server all",
     "mcp:install:jira": "node scripts/install-mcp.js --all --server jira",
     "mcp:install:bitbucket": "node scripts/install-mcp.js --all --server bitbucket",
     "mcp:install:snyk": "node scripts/install-mcp.js --all --server snyk",
     "mcp:install:voice": "node scripts/install-mcp.js --all --server voice",
+    "mcp:install:inbox": "node scripts/install-mcp.js --all --server inbox",
     "mcp:install:cursor": "node scripts/install-mcp.js --cursor --server all",
     "mcp:install:agy": "node scripts/install-mcp.js --agy --server all",
     "mcp:install:copilot": "node scripts/install-mcp.js --copilot --server all",

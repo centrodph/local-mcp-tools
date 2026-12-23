@@ -68,6 +68,13 @@ describe('voiceService helpers', () => {
     assert.equal(pickSpanishVoice(voices), 'Paulina');
     assert.equal(pickSpanishVoice(voices, 'Mónica'), 'Mónica');
     assert.equal(
+      pickSpanishVoice([
+        { name: 'Flo (Spanish (Mexico))', locale: 'es_MX' },
+        { name: 'Paulina (Spanish (Mexico))', locale: 'es_MX' },
+      ]),
+      'Paulina (Spanish (Mexico))',
+    );
+    assert.equal(
       pickSpanishVoice([{ name: 'Jorge', locale: 'es_ES' }], 'Paulina'),
       'Jorge',
     );
@@ -318,7 +325,7 @@ describe('Installer Voice MCP support', () => {
     assert.deepEqual(resolveServerDefinitions('voice').map((s) => s.defaultName), ['tool-voice']);
     assert.deepEqual(
       resolveServerDefinitions('all').map((s) => s.defaultName),
-      ['tool-jira', 'tool-bitbucket', 'tool-snyk', 'tool-voice'],
+      ['tool-jira', 'tool-bitbucket', 'tool-snyk', 'tool-voice', 'tool-inbox'],
     );
 
     const existing = {

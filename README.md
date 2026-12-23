@@ -29,6 +29,7 @@ Export Jira tickets to clean GitHub-Flavored Markdown, monitor Bitbucket pull re
   - **`tool-bitbucket`** (18 read & write Bitbucket Cloud tools)
   - **`tool-snyk`** (11 read-only Snyk Cloud org/target/project/issue tools)
   - **`tool-voice`** (6 native macOS Spanish voice & alarm tools using `say` and `afplay`)
+  - **`tool-inbox`** (6 agent-to-user messaging & reply tools backed by a zero-dependency local daemon + lightweight native macOS SwiftUI Menu Bar app `AgentInbox.app`)
   - Supports both **Stdio** (zero background daemon required) and **Streamable HTTP** (`/mcp`, `/mcp/bitbucket`, `/mcp/snyk`, `/mcp/voice`).
 
 ---
@@ -183,6 +184,16 @@ This repository exposes **Model Context Protocol (MCP)** servers for **Jira Clou
 
 > Note: Uses macOS built-in `say` (Spanish voice `Paulina` / `Mónica` by default) and `afplay` (`/System/Library/Sounds/*.aiff` or custom local audio files) with an internal FIFO playback queue so consecutive calls never overlap. No API keys required.
 
+### Available Agent Inbox MCP Tools (`tool-inbox`, macOS native Menu Bar app)
+- **Messaging & Replies**: `inbox_send_message`, `inbox_update_message`, `inbox_reply_message`, `inbox_wait_for_reply`, `inbox_list_messages`, `inbox_get_message`
+- **Categories**: `work_in_progress` (silent status), `need_attention` (first alert plays alarm sound + Spanish female voice, then repeats the alarm sound every 2 minutes until you reply/mute/resolve), `chat_communication` (normal thread with subtle chime).
+- **Zero-dependency native macOS Menu Bar UI (`dist/AgentInbox.app`, ~760 KB)** — see full setup & usage guide in [`docs/AGENT_INBOX.md`](docs/AGENT_INBOX.md):
+  ```bash
+  npm run inbox:build-app      # Compiles macos/AgentInbox/main.swift with swiftc
+  npm run inbox:open           # Launches AgentInbox.app in the macOS Menu Bar (auto-starts daemon on :3199)
+  npm run mcp:install:inbox    # Installs tool-inbox MCP in Cursor, AGY, Copilot CLI, Claude Code & Claude Desktop
+  ```
+
 ### One-Command Installation (Recommended — Stdio)
 Install into **Cursor** (`~/.cursor/mcp.json`), **Antigravity / AGY** (`~/.gemini/config/mcp_config.json`), **GitHub Copilot CLI** (`~/.copilot/mcp-config.json`), **Claude Code CLI** (`~/.claude.json`), and **Claude Desktop** (`~/Library/Application Support/Claude/claude_desktop_config.json`), preserving any existing MCP servers:
 
@@ -190,7 +201,7 @@ Install into **Cursor** (`~/.cursor/mcp.json`), **Antigravity / AGY** (`~/.gemin
 # Preview changes without writing files
 node scripts/install-mcp.js --all --server all --dry-run
 
-# Install all MCP servers (Jira, Bitbucket, Snyk, Voice) on all global clients
+# Install all MCP servers (Jira, Bitbucket, Snyk, Voice, Inbox) on all global clients
 npm run mcp:install
 
 # Install a single MCP server across all global clients
@@ -198,6 +209,7 @@ npm run mcp:install:jira
 npm run mcp:install:bitbucket
 npm run mcp:install:snyk
 npm run mcp:install:voice
+npm run mcp:install:inbox
 
 # Or target a specific client (installs all servers on that client)
 npm run mcp:install:cursor
@@ -214,7 +226,7 @@ node scripts/install-mcp.js --copilot --claude --server voice
 npm run mcp:uninstall
 ```
 
-> By default, the installer registers stdio servers (`tool-jira`, `tool-bitbucket`, `tool-snyk`, `tool-voice`) pointing to `src/mcpServer.js`, `src/bitbucketMcpServer.js`, `src/snykMcpServer.js`, and `src/voiceMcpServer.js`, which load credentials from this repository's local `.env` (keeping secrets out of global config files). Pass `--embed-env` if you want to embed the env vars directly into the MCP JSON file.
+> By default, the installer registers stdio servers (`tool-jira`, `tool-bitbucket`, `tool-snyk`, `tool-voice`, `tool-inbox`) pointing to `src/mcpServer.js`, `src/bitbucketMcpServer.js`, `src/snykMcpServer.js`, `src/voiceMcpServer.js`, and `src/inboxMcpServer.js`, which load credentials from this repository's local `.env` (keeping secrets out of global config files). Pass `--embed-env` if you want to embed the env vars directly into the MCP JSON file.
 
 ### Manual Configuration
 
@@ -237,6 +249,10 @@ npm run mcp:uninstall
     "tool-voice": {
       "command": "node",
       "args": ["/absolute/path/to/local-mcp-tools/src/voiceMcpServer.js"]
+    },
+    "tool-inbox": {
+      "command": "node",
+      "args": ["/absolute/path/to/local-mcp-tools/src/inboxMcpServer.js"]
     }
   }
 }

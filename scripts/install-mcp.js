@@ -39,6 +39,13 @@ export const MCP_SERVERS = Object.freeze({
     httpPath: '/mcp/voice',
     envKeys: ['VOICE_DEFAULT_VOICE', 'VOICE_DEFAULT_RATE', 'VOICE_DEFAULT_SOUND'],
   },
+  inbox: {
+    id: 'inbox',
+    defaultName: 'tool-inbox',
+    scriptRelativePath: path.join('src', 'inboxMcpServer.js'),
+    httpPath: '/mcp/inbox',
+    envKeys: ['INBOX_PORT', 'INBOX_URL', 'INBOX_ALARM_INTERVAL_MS', 'INBOX_ALARM_SOUND', 'INBOX_STORE_PATH'],
+  },
 });
 
 const DEFAULT_SERVER_NAME = MCP_SERVERS.jira.defaultName;
@@ -237,7 +244,7 @@ export function resolveTargets(flags = {}) {
 export function resolveServerDefinitions(serverFlag = 'all') {
   const normalized = String(serverFlag || 'all').trim().toLowerCase();
   if (normalized === 'all') {
-    return [MCP_SERVERS.jira, MCP_SERVERS.bitbucket, MCP_SERVERS.snyk, MCP_SERVERS.voice];
+    return [MCP_SERVERS.jira, MCP_SERVERS.bitbucket, MCP_SERVERS.snyk, MCP_SERVERS.voice, MCP_SERVERS.inbox];
   }
   if (normalized === 'jira') {
     return [MCP_SERVERS.jira];
@@ -251,7 +258,10 @@ export function resolveServerDefinitions(serverFlag = 'all') {
   if (normalized === 'voice') {
     return [MCP_SERVERS.voice];
   }
-  throw new Error(`Invalid --server "${serverFlag}". Use "jira", "bitbucket", "snyk", "voice", or "all".`);
+  if (normalized === 'inbox') {
+    return [MCP_SERVERS.inbox];
+  }
+  throw new Error(`Invalid --server "${serverFlag}". Use "jira", "bitbucket", "snyk", "voice", "inbox", or "all".`);
 }
 
 /**
@@ -345,11 +355,11 @@ function printHelp() {
   console.log(`
 Usage: node scripts/install-mcp.js [options]
 
-Install or uninstall the tool-jira, tool-bitbucket, tool-snyk, and tool-voice MCP servers for
+Install or uninstall the tool-jira, tool-bitbucket, tool-snyk, tool-voice, and tool-inbox MCP servers for
 Cursor, Antigravity (AGY), GitHub Copilot CLI, Claude Code CLI, and Claude Desktop.
 
 Options:
-  --server <which>      Which MCP server(s): "all" (default), "jira", "bitbucket", "snyk", or "voice"
+  --server <which>      Which MCP server(s): "all" (default), "jira", "bitbucket", "snyk", "voice", or "inbox"
   --all                 Install/uninstall for all global clients (Cursor, AGY, Copilot, Claude) (default)
   --cursor              Target Cursor global config (~/.cursor/mcp.json)
   --cursor-project      Target Cursor project config (./.cursor/mcp.json)
@@ -360,7 +370,7 @@ Options:
   --claude-desktop      Target Claude Desktop config (claude_desktop_config.json)
   --transport <mode>    Transport mode: "stdio" (default) or "http"
   --url <url>           Custom HTTP MCP URL when installing a single server with --transport http
-  --name <name>         Custom server identifier when installing a single server (defaults: tool-jira, tool-bitbucket, tool-snyk, tool-voice)
+  --name <name>         Custom server identifier when installing a single server (defaults: tool-jira, tool-bitbucket, tool-snyk, tool-voice, tool-inbox)
   --embed-env           Copy env vars from .env into the MCP JSON config
   --dry-run             Preview changes without writing any files
   --uninstall           Remove the MCP server entry from the target config(s)

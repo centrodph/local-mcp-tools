@@ -13,9 +13,25 @@ export const DEFAULT_NOTIFY_SOUND = 'Ping';
 export const DEFAULT_LOCK_PATH = path.join(os.tmpdir(), 'tool-voice-mcp.lock');
 
 const PREFERRED_SPANISH_VOICES = [
+  'Paulina (Premium)',
+  'Paulina (Enhanced)',
+  'Paulina (Spanish (Mexico))',
   'Paulina',
+  'Mónica (Premium)',
+  'Mónica (Enhanced)',
+  'Mónica (Spanish (Spain))',
   'Mónica',
   'Monica',
+  'Marisol (Enhanced)',
+  'Marisol',
+  'Jimena (Enhanced)',
+  'Jimena',
+  'Soledad (Enhanced)',
+  'Soledad',
+  'Angélica (Enhanced)',
+  'Angélica',
+  'Francisca (Enhanced)',
+  'Francisca',
   'Flo (Spanish (Mexico))',
   'Flo (Spanish (Spain))',
   'Sandy (Spanish (Mexico))',
@@ -49,6 +65,8 @@ export function parseSayVoicesOutput(output) {
 
 /**
  * Picks the best available Spanish voice from a list of installed macOS voices.
+ * Prefers Premium/Enhanced female Spanish voices and handles macOS names with
+ * locale suffixes such as "Paulina (Spanish (Mexico))".
  *
  * @param {Array<{ name: string, locale: string }>} voices
  * @param {string} [preferred]
@@ -59,10 +77,31 @@ export function pickSpanishVoice(voices = [], preferred = DEFAULT_SPANISH_VOICE)
     return preferred || DEFAULT_SPANISH_VOICE;
   }
 
-  const candidates = [preferred, ...PREFERRED_SPANISH_VOICES].filter(Boolean);
+  const normalizedPreferred = String(preferred || '').trim();
+  const candidates = [];
+  if (normalizedPreferred) {
+    candidates.push(
+      `${normalizedPreferred} (Premium)`,
+      `${normalizedPreferred} (Enhanced)`,
+      normalizedPreferred,
+    );
+  }
+  candidates.push(...PREFERRED_SPANISH_VOICES);
+
+  // 1. Exact case-insensitive match
   for (const candidate of candidates) {
-    const exact = voices.find((v) => v.name.toLowerCase() === candidate.toLowerCase());
+    const lower = candidate.toLowerCase();
+    const exact = voices.find((v) => v.name.toLowerCase() === lower);
     if (exact) return exact.name;
+  }
+
+  // 2. Prefix match for macOS names like "Paulina (Spanish (Mexico))"
+  if (normalizedPreferred) {
+    const prefix = `${normalizedPreferred.toLowerCase()} (`;
+    const prefixed = voices.find(
+      (v) => v.name.toLowerCase().startsWith(prefix) && /^es[_-]/i.test(v.locale),
+    );
+    if (prefixed) return prefixed.name;
   }
 
   const anySpanish = voices.find((v) => /^es[_-]/i.test(v.locale));
